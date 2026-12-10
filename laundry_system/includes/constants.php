@@ -104,7 +104,7 @@ if (!defined('LAUNDRY_CONSTANTS_LOADED')) {
                 'Archived'    => ['label' => 'Archived',  'icon' => 'history', 'class' => 'st-archived'],
             ];
             $status = (string) $status;
-            return $map[$status] ?? ['label' => $status, 'icon' => '•', 'class' => 'st-received'];
+            return $map[$status] ?? ['label' => $status, 'icon' => 'info', 'class' => 'st-received'];
         }
     }
 
@@ -187,7 +187,23 @@ if (!function_exists('uiIcon')) {
             'location' => '<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2"/>',
             'phone' => '<path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 3.1 5.2 2 2 0 0 1 5.1 3h3a2 2 0 0 1 2 1.7l.5 3a2 2 0 0 1-.6 1.7L8.1 11a16 16 0 0 0 4.9 4.9l1.6-1.9a2 2 0 0 1 1.7-.6l3 .5a2 2 0 0 1 1.7 2Z"/>',
             'mail' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+            'send' => '<path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13"/>',
             'globe' => '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>',
+            'search' => '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+            'filter' => '<path d="M4 7h16M7 12h10M10 17h4"/><circle cx="8" cy="7" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="12" cy="17" r="1.5"/>',
+            'trash' => '<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/>',
+            'printer' => '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"/><path d="M18 12h.01"/>',
+            'settings' => '<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a7 7 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1L13 7h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a7 7 0 0 1-.1 2.4Z"/>',
+            'download' => '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+            'save' => '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
+            'sparkle' => '<path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3ZM19 14l1 2 2 1-2 1-1 2-1-2-2-1 2-1 1-2Z"/>',
+            'calendar' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>',
+            'award' => '<circle cx="12" cy="8" r="6"/><path d="m8.2 13-1 8 4.8-2.5 4.8 2.5-1-8"/>',
+            'receipt' => '<path d="M4 3h16v18l-3-2-3 2-3-2-3 2-4-2V3Z"/><path d="M8 8h8M8 12h8M8 16h4"/>',
+            'lightbulb' => '<path d="M9 18h6M10 22h4M8 14a7 7 0 1 1 8 0c-1 .7-1.5 1.8-1.5 4h-5c0-2.2-.5-3.3-1.5-4Z"/>',
+            'truck' => '<path d="M3 6h11v12H3zM14 10h4l3 3v5h-7z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="17.5" cy="19" r="1.5"/>',
+            'arrow-right' => '<path d="M5 12h14M13 6l6 6-6 6"/>',
+            'x' => '<path d="m6 6 12 12M18 6 6 18"/>',
         ];
         $path = $paths[$name] ?? $paths['info'];
         $safeClass = preg_replace('/[^a-zA-Z0-9 _-]/', '', (string) $class);

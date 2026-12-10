@@ -4,6 +4,8 @@
  */
 require '../includes/security.php';
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require '../includes/notification_helper.php';
 require '../includes/constants.php';
 
@@ -167,7 +169,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     );
                 }
 
-                $_SESSION['flash_success'] = "✅ Order #$orderId created! Total: ₱" . number_format($total, 2) . " — pay on pickup.";
+                $_SESSION['flash_success'] = "Order #$orderId created! Total: ₱" . number_format($total, 2) . " — pay on pickup.";
                 header('Location: order_status.php', true, 302);
                 exit;
             }

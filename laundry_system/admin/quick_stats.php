@@ -1,6 +1,8 @@
 <?php
 // This is a widget that can be included in dashboard or other pages
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 
 // When requested directly (not included), only admins may view these stats.
 if (basename($_SERVER['PHP_SELF'] ?? '') === 'quick_stats.php') {
@@ -41,7 +43,7 @@ $recentActivity = $conn->query("
 ?>
 
 <div class="dashboard-section">
-  <h3>⚡ Quick Stats</h3>
+  <h3><?= uiIcon('chart') ?> Quick Stats</h3>
 
   <div class="kpi-grid stagger">
     <div class="kpi-card">

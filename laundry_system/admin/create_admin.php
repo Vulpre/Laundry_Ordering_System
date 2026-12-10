@@ -1,5 +1,7 @@
 <?php
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require '../includes/security.php'; // CSRF helpers + session hardening
 
 // Restrict access to admins only
@@ -49,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmt->bind_param('sss', $name, $email, $hash);
 
             if ($stmt->execute()) {
-                $success = "✅ Admin account created successfully!";
+                $success = "Admin account created successfully!";
             } else {
                 $err = "Failed to create admin: " . $stmt->error;
             }
@@ -85,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <?php include '../includes/header.php'; ?>
 
 <div class="card">
-  <h2>👤 Create New Admin Account</h2>
+  <h2><?= uiIcon('user') ?> Create New Admin Account</h2>
   <p>Add another administrator to manage the laundry system.</p>
 
   <?php if($err): ?><div class="error"><?= htmlspecialchars($err) ?></div><?php endif; ?>
@@ -103,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <input type="password" name="password" placeholder="Create a strong password" required autocomplete="new-password">
     <small class="small">Password must contain at least 8 characters with uppercase, lowercase, and numbers.</small>
 
-    <button type="submit">💾 Create Admin</button>
+    <button type="submit"><?= uiIcon('save') ?> Create Admin</button>
   </form>
 </div>
 </body>

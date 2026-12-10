@@ -1,5 +1,7 @@
 <?php
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require '../includes/security.php'; // CSRF helpers + session hardening
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -70,8 +72,8 @@ function getTimeAgo($timestamp) {
 }
 
 function getNotifIcon($type) {
-  $icons = ['order' => '📦', 'payment' => '💰', 'system' => '⚙️', 'alert' => '⚠️', 'success' => '✅', 'info' => 'ℹ️'];
-  return $icons[$type] ?? '🔔';
+  $icons = ['order' => 'box', 'payment' => 'card', 'system' => 'settings', 'alert' => 'info', 'success' => 'check', 'info' => 'info'];
+  return uiIcon($icons[$type] ?? 'bell');
 }
 ?>
 <!doctype html>
@@ -99,7 +101,8 @@ function getNotifIcon($type) {
 }
 .notif-item:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
 .notif-item.unread { background: var(--aqua-soft); border-left-color: var(--aqua); }
-.notif-icon { font-size: 32px; min-width: 40px; }
+.notif-icon { display: flex; align-items: center; justify-content: center; min-width: 40px; color: var(--navy-700); }
+.notif-icon .ui-icon { width: 24px; height: 24px; }
 .notif-content { flex: 1; min-width: 0; }
 .notif-title { font-size: 16px; font-weight: 700; color: var(--navy-900); margin-bottom: 5px; }
 .notif-message { font-size: 14px; color: var(--text-muted); line-height: 1.5; }
@@ -122,7 +125,7 @@ function getNotifIcon($type) {
 <div class="card">
   <div class="section-title" style="margin-bottom: var(--sp-5);">
     <div>
-      <h2 style="margin: 0;">🔔 Notifications
+      <h2 style="margin: 0;"><?= uiIcon('bell') ?> Notifications
         <?php if ($unreadCount > 0): ?>
           <span class="notif-badge"><?= $unreadCount ?></span>
         <?php endif; ?>
@@ -130,7 +133,7 @@ function getNotifIcon($type) {
       <p class="muted" style="margin: 5px 0 0 0;">Stay updated with your laundry business</p>
     </div>
     <div>
-      <a href="?mark_all_read&token=<?= urlencode(getCsrfToken()) ?>" class="btn btn-success">✓ Mark All Read</a>
+      <a href="?mark_all_read&token=<?= urlencode(getCsrfToken()) ?>" class="btn btn-success"><?= uiIcon('check') ?> Mark All Read</a>
     </div>
   </div>
 
@@ -146,7 +149,7 @@ function getNotifIcon($type) {
         <div class="notif-content">
           <div class="notif-title"><?= htmlspecialchars($notif['title']) ?></div>
           <div class="notif-message"><?= htmlspecialchars($notif['message']) ?></div>
-          <div class="notif-time">⏱️ <?= $timeAgo ?></div>
+          <div class="notif-time"><?= uiIcon('clock') ?> <?= $timeAgo ?></div>
         </div>
         <div class="notif-actions-item">
           <?php if ($isUnread): ?>
@@ -161,7 +164,7 @@ function getNotifIcon($type) {
       <?php endwhile; ?>
     <?php else: ?>
       <div class="empty-state">
-        <span class="empty-icon">📭</span>
+        <span class="empty-icon"><?= uiIcon('mail') ?></span>
         <h3>No Notifications</h3>
         <p>You're all caught up! New notifications will appear here.</p>
       </div>

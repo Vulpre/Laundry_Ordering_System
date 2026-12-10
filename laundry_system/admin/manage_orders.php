@@ -1,6 +1,8 @@
 <?php
 
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require '../includes/constants.php';
 require '../includes/security.php';
 require '../includes/notification_helper.php';
@@ -308,7 +310,7 @@ if (!$orders) {
 <?php include '../includes/header.php'; ?>
 
 <div class="card">
-  <h2>📋 Manage Orders</h2>
+  <h2><?= uiIcon('orders') ?> Manage Orders</h2>
 
   <?php if ($err): ?><div class="error"><?= esc($err) ?></div><?php endif; ?>
   <?php if ($success): ?><div class="success"><?= esc($success) ?></div><?php endif; ?>
@@ -336,7 +338,7 @@ if (!$orders) {
         <?php endforeach; ?>
       </select>
     </div>
-    <button type="submit" class="btn">🔍 Filter</button>
+    <button type="submit" class="btn"><?= uiIcon('search') ?> Filter</button>
     <a href="manage_orders.php" class="btn btn-neutral">Reset</a>
   </form>
 
@@ -376,7 +378,7 @@ if (!$orders) {
               </td>
               <td style="max-width:260px">
                 <?= esc($o['options']) ?>
-                <?php if (!empty($o['notes'])): ?><div class="muted">📝 <?= esc($o['notes']) ?></div><?php endif; ?>
+                <?php if (!empty($o['notes'])): ?><div class="muted"><?= uiIcon('info') ?> <?= esc($o['notes']) ?></div><?php endif; ?>
               </td>
               <td><strong>₱<?= number_format((float) $o['total_cost'], 2) ?></strong></td>
               <td>
@@ -412,9 +414,9 @@ if (!$orders) {
               <td class="muted"><?= date('M d, Y', strtotime($o['created_at'])) ?></td>
               <td>
                 <div class="row-actions">
-                  <button type="button" class="btn-email" onclick="sendReadyEmail(<?= (int) $o['id'] ?>)">✉️ Email</button>
+                  <button type="button" class="btn-email" onclick="sendReadyEmail(<?= (int) $o['id'] ?>)"><?= uiIcon('mail') ?> Email</button>
                   <a class="btn-delete" href="?delete=<?= (int) $o['id'] ?>&token=<?= urlencode(getCsrfToken()) ?>"
-                     onclick="return confirm('Delete order #<?= (int) $o['id'] ?>? This cannot be undone.')">🗑️ Delete</a>
+                     onclick="return confirm('Delete order #<?= (int) $o['id'] ?>? This cannot be undone.')"><?= uiIcon('trash') ?> Delete</a>
                 </div>
               </td>
             </tr>

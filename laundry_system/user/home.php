@@ -4,6 +4,8 @@
  */
 require '../includes/security.php';
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require '../includes/notification_helper.php';
 
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== ROLE_USER) {
@@ -166,7 +168,7 @@ function statusBadge($status) {
       <span>Notifications</span>
       <?php if ($counts['unread'] > 0): ?>
         <a class="btn btn-ghost" style="font-size:13px"
-           href="?mark_all_read&token=<?= urlencode(getCsrfToken()) ?>">✓ Mark all read</a>
+           href="?mark_all_read&token=<?= urlencode(getCsrfToken()) ?>"><?= uiIcon('check') ?> Mark all read</a>
       <?php endif; ?>
     </h2>
     <?php if (empty($notifications)): ?>
@@ -178,7 +180,7 @@ function statusBadge($status) {
           <div class="muted"><?= esc($n['message']) ?></div>
           <div class="muted"><?= date('M d, Y h:i A', strtotime($n['created_at'])) ?></div>
           <?php if ($n['link']): ?>
-            <a class="muted" href="<?= esc($n['link']) ?>">View →</a>
+            <a class="muted" href="<?= esc($n['link']) ?>">View <?= uiIcon('arrow-right') ?></a>
           <?php endif; ?>
         </div>
       <?php endforeach; ?>

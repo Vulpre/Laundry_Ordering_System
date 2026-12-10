@@ -1,5 +1,7 @@
 <?php
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require_once __DIR__ . '/../includes/constants.php'; // orderStatusBadge()/labels (idempotent)
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -67,7 +69,7 @@ body { font-family: 'Courier New', monospace; padding: 20px; background: var(--b
 
 <div class="receipt-container">
   <div class="receipt-header">
-    <h1>🧺 LAUNDRY SHOP</h1>
+    <h1><?= uiIcon('laundry') ?> LAUNDRY SHOP</h1>
     <div class="subtitle">Professional Laundry Services</div>
     <div class="subtitle">123 Main Street, City</div>
     <div class="subtitle">Tel: (02) 1234-5678</div>
@@ -159,7 +161,7 @@ body { font-family: 'Courier New', monospace; padding: 20px; background: var(--b
   </div>
 </div>
 
-<button class="print-btn no-print" onclick="window.print()">🖨️ Print Receipt</button>
+<button class="print-btn no-print" onclick="window.print()"><?= uiIcon('printer') ?> Print Receipt</button>
 <button class="print-btn no-print" onclick="window.close()" style="background: var(--text-muted);">Close</button>
 
 <script>

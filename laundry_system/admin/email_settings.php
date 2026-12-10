@@ -1,5 +1,7 @@
 <?php
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require '../includes/security.php'; // CSRF helpers + session hardening
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -94,7 +96,7 @@ while ($row = $result->fetch_assoc()) {
 
 <div class="card">
   <div class="settings-container">
-    <h2>⚙️ Email & Notification Settings</h2>
+    <h2><?= uiIcon('settings') ?> Email &amp; Notification Settings</h2>
     <p class="muted" style="margin-bottom: var(--sp-5);">Configure email notifications and SMTP settings for automated communications.</p>
 
     <?php if ($success): ?>
@@ -108,21 +110,21 @@ while ($row = $result->fetch_assoc()) {
       <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
       <!-- Email Enable/Disable -->
       <div class="panel">
-        <h3>📧 Email Notifications</h3>
+        <h3><?= uiIcon('mail') ?> Email Notifications</h3>
         <div class="checkbox-group">
           <input type="checkbox" id="email_enabled" name="email_enabled" value="yes" 
             <?= ($currentSettings['email_enabled'] ?? 'no') === 'yes' ? 'checked' : '' ?>>
           <label for="email_enabled">Enable Email Notifications</label>
         </div>
         <div class="info-box">
-          <p>⚠️ Email notifications require proper SMTP configuration below.</p>
-          <p>💡 For testing, leave disabled and check error logs.</p>
+          <p><?= uiIcon('info') ?> Email notifications require proper SMTP configuration below.</p>
+          <p><?= uiIcon('lightbulb') ?> For testing, leave disabled and check error logs.</p>
         </div>
       </div>
 
       <!-- SMTP Settings -->
       <div class="panel">
-        <h3>🔧 SMTP Configuration</h3>
+        <h3><?= uiIcon('settings') ?> SMTP Configuration</h3>
         
         <div class="form-group">
           <label>SMTP Host</label>
@@ -154,12 +156,12 @@ while ($row = $result->fetch_assoc()) {
           <input type="text" name="from_name" value="<?= htmlspecialchars($currentSettings['from_name'] ?? 'Laundry Management System') ?>" placeholder="Laundry Management System">
         </div>
 
-        <button type="button" class="btn btn-warning" onclick="testEmail()">📤 Send Test Email</button>
+        <button type="button" class="btn btn-warning" onclick="testEmail()"><?= uiIcon('send') ?> Send Test Email</button>
       </div>
 
       <!-- Notification Preferences -->
       <div class="panel">
-        <h3>🔔 Notification Preferences</h3>
+        <h3><?= uiIcon('bell') ?> Notification Preferences</h3>
         
         <div class="checkbox-group" style="margin-bottom: 15px;">
           <input type="checkbox" id="notify_new_order" name="notify_new_order" value="yes"
@@ -186,7 +188,7 @@ while ($row = $result->fetch_assoc()) {
         </div>
       </div>
 
-      <button type="submit" class="btn btn-success btn-block">💾 Save Settings</button>
+      <button type="submit" class="btn btn-success btn-block"><?= uiIcon('save') ?> Save Settings</button>
     </form>
   </div>
 </div>
@@ -198,13 +200,13 @@ function testEmail() {
       .then(response => response.json())
       .then(data => {
         if (data.success) {
-          alert('✅ Test email sent successfully! Check your inbox.');
+          alert('Test email sent successfully! Check your inbox.');
         } else {
-          alert('❌ Failed to send test email: ' + data.message);
+          alert('Failed to send test email: ' + data.message);
         }
       })
       .catch(error => {
-        alert('❌ Error: ' + error.message);
+        alert('Error: ' + error.message);
       });
   }
 }

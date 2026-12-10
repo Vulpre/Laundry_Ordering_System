@@ -1,5 +1,7 @@
 <?php
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require_once __DIR__ . '/../includes/constants.php'; // orderStatusBadge()/labels (idempotent)
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -121,8 +123,8 @@ tr:hover { background: var(--aqua-soft); }
 <body>
 
 <div class="print-controls no-print">
-  <button class="print-btn" onclick="window.print()">🖨️ Print Report</button>
-  <button class="print-btn secondary" onclick="window.close()">✕ Close</button>
+  <button class="print-btn" onclick="window.print()"><?= uiIcon('printer') ?> Print Report</button>
+  <button class="print-btn secondary" onclick="window.close()"><?= uiIcon('x') ?> Close</button>
   <select onchange="location.href='print_report.php?type='+this.value" class="print-btn" style="cursor: pointer;">
     <option value="daily" <?= $reportType === 'daily' ? 'selected' : '' ?>>Daily Report</option>
     <option value="weekly" <?= $reportType === 'weekly' ? 'selected' : '' ?>>Weekly Report</option>
@@ -132,7 +134,7 @@ tr:hover { background: var(--aqua-soft); }
 
 <div class="report-container">
   <div class="report-header">
-    <h1>🧺 LAUNDRY MANAGEMENT SYSTEM</h1>
+    <h1><?= uiIcon('laundry') ?> LAUNDRY MANAGEMENT SYSTEM</h1>
     <div class="subtitle"><?= $title ?></div>
     <div class="meta">
       Generated on <?= date('F d, Y h:i A') ?> by <?= htmlspecialchars($_SESSION['name']) ?>

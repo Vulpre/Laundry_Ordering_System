@@ -13,6 +13,8 @@
 
 require 'includes/security.php'; // session hardening, security headers, CSRF + rate limiting
 require 'db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 
 // ============================================================================
 // CHECK IF USER ALREADY LOGGED IN
@@ -42,17 +44,17 @@ $email = '';
 
 // Check for logout message
 if (isset($_GET['logout']) && $_GET['logout'] === 'success') {
-  $success = '✅ You have been logged out successfully. See you next time!';
+  $success = 'You have been logged out successfully. See you next time!';
 }
 
 // Check for session expired message
 if (isset($_GET['session']) && $_GET['session'] === 'expired') {
-  $err = '⏱️ Your session has expired due to inactivity. Please log in again.';
+  $err = 'Your session has expired due to inactivity. Please log in again.';
 }
 
 // Check for security error
 if (isset($_GET['error']) && $_GET['error'] === 'security') {
-  $err = '🔒 Security check failed. Please log in again.';
+  $err = 'Security check failed. Please log in again.';
 }
 
 // Flash message left by another page (e.g. successful registration)
@@ -72,12 +74,12 @@ if (!empty($_SESSION['error'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   // Rate limit login attempts (per session + IP)
   if (!checkRateLimit('login', RATE_LIMIT_LOGIN, RATE_LIMIT_WINDOW)) {
-    $err = '❌ Too many login attempts. Please wait a minute and try again.';
+    $err = 'Too many login attempts. Please wait a minute and try again.';
     error_log("Rate limit hit - login, IP: {$_SERVER['REMOTE_ADDR']}");
   }
   // CSRF protection
   elseif (!validateCsrfToken()) {
-    $err = '❌ Your session expired. Please refresh the page and try again.';
+    $err = 'Your session expired. Please refresh the page and try again.';
     error_log("CSRF validation failed - login, IP: {$_SERVER['REMOTE_ADDR']}");
   }
   // Sanitize and validate inputs
@@ -91,15 +93,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   
   // Check if fields are empty
   if (empty($email) || empty($password)) {
-    $err = '❌ Please enter both email and password.';
+    $err = 'Please enter both email and password.';
   } 
   // Validate email format
   elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $err = '❌ Invalid email format. Please check and try again.';
+    $err = 'Invalid email format. Please check and try again.';
   } 
   // Validate password is not too long (prevent DoS)
   elseif (strlen($password) > 255) {
-    $err = '❌ Invalid password format.';
+    $err = 'Invalid password format.';
     error_log("Suspicious login attempt - Password too long, IP: {$_SERVER['REMOTE_ADDR']}");
   } 
   else {
@@ -175,12 +177,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           exit;
         } else {
           // Password does not match
-          $err = '❌ Invalid email or password.';
+          $err = 'Invalid email or password.';
           error_log("⚠️  Failed login attempt - Wrong password for email: {$email}, IP: {$_SERVER['REMOTE_ADDR']}");
         }
       } else {
         // User not found
-        $err = '❌ Invalid email or password.';
+        $err = 'Invalid email or password.';
         error_log("⚠️  Failed login attempt - Email not found: {$email}, IP: {$_SERVER['REMOTE_ADDR']}");
       }
       
@@ -189,7 +191,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       
     } catch (Exception $e) {
       error_log("❌ Login error: " . $e->getMessage());
-      $err = '❌ An error occurred. Please try again later.';
+      $err = 'An error occurred. Please try again later.';
     }
   }
   }
@@ -209,10 +211,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="auth-page">
   <main class="card auth-card">
     <div class="auth-brand">
-      <span class="auth-logo" aria-hidden="true">🧺</span>
+      <span class="auth-logo"><?= uiIcon('laundry') ?></span>
       <span>FreshFold Laundry</span>
     </div>
-    <h2>Welcome Back 👋</h2>
+    <h2>Welcome Back</h2>
     <p class="sub">Login to manage or track your laundry orders</p>
 
     <!-- Error Message -->
@@ -263,7 +265,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <p>Don't have an account? <a href="register.php">Create one</a></p>
 
     <nav class="auth-links" aria-label="Other links">
-      <a href="landing.php">🏠 Shop home</a>
+      <a href="landing.php"><?= uiIcon('home') ?> Shop home</a>
       <a href="landing.php#services">Services &amp; pricing</a>
       <a href="landing.php#how-it-works">How it works</a>
     </nav>

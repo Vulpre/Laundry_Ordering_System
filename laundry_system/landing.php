@@ -143,8 +143,16 @@ if ($loggedIn && ($_SESSION['role'] ?? '') === 'admin') {
       <a class="nav-link" href="#how-it-works">How it works</a>
       <a class="nav-link" href="#hours">Hours</a>
       <a class="nav-link" href="#contact">Contact</a>
-      <a class="nav-link" href="index.php">Login</a>
-      <a class="nav-link nav-link-logout" href="register.php">Register</a>
+      <?php if ($loggedIn): ?>
+        <?php if (($_SESSION['role'] ?? '') === 'admin'): ?>
+          <a class="nav-link" href="admin/dashboard.php">Dashboard</a>
+        <?php else: ?>
+          <a class="nav-link" href="user/home.php">My account</a>
+        <?php endif; ?>
+      <?php else: ?>
+        <a class="nav-link" href="index.php">Login</a>
+        <a class="nav-link nav-link-logout" href="register.php">Register</a>
+      <?php endif; ?>
       <a class="btn btn-accent btn-sm lp-nav-cta" href="<?= htmlspecialchars($orderUrl) ?>"><?= htmlspecialchars($orderLabel) ?></a>
     </div>
   </nav>

@@ -1,5 +1,7 @@
 <?php
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require '../includes/security.php'; // CSRF helpers + session hardening
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -30,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt->bind_param('dddd', $base_price, $price_per_kg_excess, $price_dry, $price_iron);
 
     if ($stmt->execute()) {
-      $success = "✅ Price list updated successfully!";
+      $success = "Price list updated successfully!";
     } else {
       $err = "Failed to update price list: " . $stmt->error;
     }
@@ -80,13 +82,13 @@ $current = $conn->query("SELECT * FROM price_list ORDER BY id DESC LIMIT 1")->fe
 <?php include '../includes/header.php'; ?>
 
 <div class="card">
-  <h2>🧾 Manage Price List</h2>
+  <h2><?= uiIcon('receipt') ?> Manage Price List</h2>
 
   <?php if($err): ?><div class="error"><?= htmlspecialchars($err) ?></div><?php endif; ?>
   <?php if($success): ?><div class="success"><?= htmlspecialchars($success) ?></div><?php endif; ?>
 
   <div class="info-box">
-    <strong>💡 Pricing Model:</strong> Base price covers up to 6kg. Excess weight is charged per kg.
+    <strong><?= uiIcon('info') ?> Pricing Model:</strong> Base price covers up to 6kg. Excess weight is charged per kg.
   </div>
 
   <form method="post">
@@ -115,12 +117,12 @@ $current = $conn->query("SELECT * FROM price_list ORDER BY id DESC LIMIT 1")->fe
       <small>Additional charge for ironing service</small>
     </div>
 
-    <button type="submit" class="btn btn-block">💾 Update Prices</button>
+    <button type="submit" class="btn btn-block"><?= uiIcon('save') ?> Update Prices</button>
   </form>
 
   <?php if ($current): ?>
   <div class="current-prices">
-    <h3>📊 Current Prices</h3>
+    <h3><?= uiIcon('chart') ?> Current Prices</h3>
     <p><strong>Base Price (up to 6kg):</strong> ₱<?= number_format($current['base_price'], 2) ?></p>
     <p><strong>Excess (per kg over 6kg):</strong> ₱<?= number_format($current['price_per_kg_excess'] ?? 30, 2) ?>/kg</p>
     <p><strong>Dry Service:</strong> ₱<?= number_format($current['price_dry'], 2) ?></p>
@@ -129,7 +131,7 @@ $current = $conn->query("SELECT * FROM price_list ORDER BY id DESC LIMIT 1")->fe
   </div>
 
   <div class="pricing-example">
-    <h4>📐 Pricing Examples:</h4>
+    <h4><?= uiIcon('info') ?> Pricing Examples:</h4>
     <?php
     $base = $current['base_price'];
     $excess = $current['price_per_kg_excess'] ?? 30;

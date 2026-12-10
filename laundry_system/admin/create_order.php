@@ -167,7 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                    <li><strong>Total Amount:</strong> ₱" . number_format($total, 2) . "</li>
                  </ul>
                  <p style='background: #fef3c7; padding: 15px; border-radius: 8px; color: #92400e;'>
-                   <strong>💰 Payment:</strong> Please pay ₱" . number_format($total, 2) . " when you pick up your order.
+                   <strong>Payment:</strong> Please pay ₱" . number_format($total, 2) . " when you pick up your order.
                  </p>
                  <p>We will notify you when your order is ready for pickup.</p>"
               );
@@ -183,7 +183,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'manage_orders.php'
               );
             }
-            $success = "✅ Order #$order_id created successfully! Total: ₱" . number_format($total, 2) . " - Customer will pay on pickup.";
+            $success = "Order #$order_id created successfully! Total: ₱" . number_format($total, 2) . " - Customer will pay on pickup.";
             if ($customer_email) {
               $success .= " Email confirmation sent to $customer_email";
             }
@@ -260,20 +260,20 @@ if (!isset($_SESSION['csrf_token'])) {
 
 <div class="card">
   <div class="order-form-container">
-    <h2>🧺 Create New Laundry Order</h2>
+    <h2><?= uiIcon('laundry') ?> Create New Laundry Order</h2>
     <p style="color: #6b7280; margin-bottom: 10px;">Quick order creation - No customer registration required!</p>
 
     <div class="info-banner">
-      <p><strong>📌 Service Includes:</strong> All clothes are washed, dried, and ironed professionally</p>
-      <p><strong>💰 Payment:</strong> Customer pays total amount when picking up the order</p>
+      <p><strong><?= uiIcon('info') ?> Service Includes:</strong> All clothes are washed, dried, and ironed professionally</p>
+      <p><strong><?= uiIcon('card') ?> Payment:</strong> Customer pays total amount when picking up the order</p>
     </div>
 
     <?php if ($success): ?>
       <div class="success">
         <?= $success ?>
         <div style="margin-top: 15px; display: flex; gap: 15px;">
-          <a href="manage_orders.php" style="color: #065f46; text-decoration: underline; font-weight: 600;">📋 View All Orders</a>
-          <a href="create_order.php" style="color: #065f46; text-decoration: underline; font-weight: 600;">➕ Create Another Order</a>
+          <a href="manage_orders.php" style="color: #065f46; text-decoration: underline; font-weight: 600;"><?= uiIcon('orders') ?> View All Orders</a>
+          <a href="create_order.php" style="color: #065f46; text-decoration: underline; font-weight: 600;"><?= uiIcon('plus') ?> Create Another Order</a>
         </div>
       </div>
     <?php endif; ?>
@@ -288,7 +288,7 @@ if (!isset($_SESSION['csrf_token'])) {
         <div>
           
           <div class="form-section">
-            <h3>👤 Customer Information</h3>
+            <h3><?= uiIcon('user') ?> Customer Information</h3>
             <div class="form-group">
               <label>Customer Name <span class="required-mark">*</span></label>
               <input type="text" name="customer_name" id="customer_name" required 
@@ -311,13 +311,13 @@ if (!isset($_SESSION['csrf_token'])) {
             
             <div style="background: #fef3c7; padding: 12px; border-radius: 6px; margin-top: 10px;">
               <p style="color: #92400e; font-size: 13px; margin: 0;">
-                💡 Tip: Add email to send order confirmation and ready notifications to customer
+                <?= uiIcon('lightbulb') ?> Tip: Add email to send order confirmation and ready notifications to customer
               </p>
             </div>
           </div>
 
           <div class="form-section">
-            <h3>🧺 Select Laundry Services</h3>
+            <h3><?= uiIcon('laundry') ?> Select Laundry Services</h3>
             <div class="services-grid">
               <?php foreach ($services as $index => $service): ?>
               <div class="service-card" onclick="toggleService(<?= $index ?>)">
@@ -326,7 +326,7 @@ if (!isset($_SESSION['csrf_token'])) {
                   <span class="service-name"><?= htmlspecialchars($service['name']) ?></span>
                 </div>
                 <div class="service-description">
-                  ✓ <?= htmlspecialchars($service['description']) ?>
+                  <?= uiIcon('check') ?> <?= htmlspecialchars($service['description']) ?>
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
                   <span class="service-price">₱<?= number_format($service['price'], 2) ?></span>
@@ -346,18 +346,18 @@ if (!isset($_SESSION['csrf_token'])) {
           </div>
 
           <div class="form-section">
-            <h3>⚡ Delivery Time</h3>
+            <h3><?= uiIcon('truck') ?> Delivery Time</h3>
             <div class="mode-selector">
               <label class="mode-option selected" onclick="selectMode('Regular')">
                 <input type="radio" name="service_mode" value="Regular" checked onchange="updateTotal()">
-                <div class="mode-icon">🕐</div>
+                <div class="mode-icon"><?= uiIcon('clock') ?></div>
                 <div class="mode-title">Regular Service</div>
                 <div class="mode-desc">Ready in 3 days<br>Standard processing</div>
                 <div class="mode-price">No extra charge</div>
               </label>
               <label class="mode-option" onclick="selectMode('Express')">
                 <input type="radio" name="service_mode" value="Express" onchange="updateTotal()">
-                <div class="mode-icon">⚡</div>
+                <div class="mode-icon"><?= uiIcon('wash') ?></div>
                 <div class="mode-title">Express Service</div>
                 <div class="mode-desc">Ready in 24 hours<br>Priority processing</div>
                 <div class="mode-price">+ ₱100.00</div>
@@ -366,7 +366,7 @@ if (!isset($_SESSION['csrf_token'])) {
           </div>
 
           <div class="form-section">
-            <h3>📝 Special Instructions</h3>
+            <h3><?= uiIcon('info') ?> Special Instructions</h3>
             <div class="form-group">
               <label>Notes (Optional)</label>
               <textarea name="notes" rows="3" maxlength="1000" placeholder="e.g., Separate whites and colors, Extra fabric softener, Fold neatly..."></textarea>
@@ -376,7 +376,7 @@ if (!isset($_SESSION['csrf_token'])) {
 
         <div>
           <div class="summary-box">
-            <h3 style="color: white; margin: 0 0 20px 0; border: none; padding: 0; font-size: 20px;">📋 Order Summary</h3>
+            <h3 style="color: white; margin: 0 0 20px 0; border: none; padding: 0; font-size: 20px;"><?= uiIcon('orders') ?> Order Summary</h3>
             
             <div id="selectedServices" style="min-height: 120px; max-height: 300px; overflow-y: auto;">
               <p style="color: rgba(255,255,255,0.7); font-size: 14px; text-align: center; padding: 40px 0;">
@@ -385,29 +385,29 @@ if (!isset($_SESSION['csrf_token'])) {
             </div>
 
             <div class="summary-item" id="expressFee" style="display: none;">
-              <span>⚡ Express Service</span>
+              <span><?= uiIcon('wash') ?> Express Service</span>
               <span style="font-weight: 700;">₱100.00</span>
             </div>
 
             <div class="summary-total">
               <div style="color: rgba(255,255,255,0.8); font-size: 14px; margin-bottom: 5px;">Total Amount</div>
               <div id="totalAmount" style="font-size: 36px;">₱0.00</div>
-              <div style="color: rgba(255,255,255,0.7); font-size: 13px; margin-top: 10px;">💰 Pay on pickup</div>
+              <div style="color: rgba(255,255,255,0.7); font-size: 13px; margin-top: 10px;"><?= uiIcon('card') ?> Pay on pickup</div>
             </div>
 
             <div style="background: rgba(255,255,255,0.1); padding: 18px; border-radius: 10px; margin-top: 20px;">
               <div style="font-size: 13px; opacity: 0.9; margin-bottom: 10px;">
-                <strong>📅 Ready by:</strong><br>
+                <strong><?= uiIcon('calendar') ?> Ready by:</strong><br>
                 <span id="dueDate" style="font-size: 16px; font-weight: 600;">--</span>
               </div>
               <div style="font-size: 13px; opacity: 0.9;">
-                <strong>👤 Customer:</strong><br>
+                <strong><?= uiIcon('user') ?> Customer:</strong><br>
                 <span id="customerName" style="font-size: 14px;">Not entered</span>
               </div>
             </div>
 
             <button type="submit" class="btn-create" id="submitBtn" disabled>
-              🛒 Create Order
+              <?= uiIcon('box') ?> Create Order
             </button>
           </div>
         </div>

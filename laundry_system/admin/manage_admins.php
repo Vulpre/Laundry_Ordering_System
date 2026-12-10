@@ -1,5 +1,7 @@
 <?php
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require '../includes/security.php'; // CSRF helpers + session hardening
 
 // ✅ Only admins can access
@@ -19,8 +21,8 @@ if (isset($_POST['delete_admin'])) {
     if ($aid !== $current_admin) { // prevent self-delete
         $stmt = $conn->prepare("DELETE FROM users WHERE id = ? AND role = 'admin'");
         $stmt->bind_param('i', $aid);
-        if ($stmt->execute()) $success = "✅ Admin deleted successfully.";
-        else $err = "⚠️ Failed to delete admin.";
+        if ($stmt->execute()) $success = "Admin deleted successfully.";
+        else $err = "Failed to delete admin.";
     } else {
         $err = "You cannot delete your own account.";
     }
@@ -37,8 +39,8 @@ if (isset($_POST['create_admin'])) {
         $hash = hashPassword($password);
         $stmt = $conn->prepare("INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, 'admin')");
         $stmt->bind_param('sss', $name, $email, $hash);
-        if ($stmt->execute()) $success = "✅ New admin created successfully.";
-        else $err = "⚠️ Failed to create admin (email may already exist).";
+        if ($stmt->execute()) $success = "New admin created successfully.";
+        else $err = "Failed to create admin (email may already exist).";
     } else {
         $err = "Please fill in all fields.";
     }
@@ -71,12 +73,12 @@ $admins = $conn->query("
 <?php include '../includes/header.php'; ?>
 
 <div class="card">
-  <h2>🧑‍💼 Manage Admin Accounts</h2>
+  <h2><?= uiIcon('users') ?> Manage Admin Accounts</h2>
 
   <?php if($success): ?><div class="success"><?= htmlspecialchars($success) ?></div><?php endif; ?>
   <?php if($err): ?><div class="error"><?= htmlspecialchars($err) ?></div><?php endif; ?>
 
-  <button class="btn" id="openModal" style="float: right; margin-bottom: var(--sp-4);">➕ Create New Admin</button>
+  <button class="btn" id="openModal" style="float: right; margin-bottom: var(--sp-4);"><?= uiIcon('plus') ?> Create New Admin</button>
 
   <div class="table-wrap">
     <table class="table">
@@ -101,7 +103,7 @@ $admins = $conn->query("
               <form method="post" class="inline" onsubmit="return confirm('Delete this admin?');">
                 <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
                 <input type="hidden" name="admin_id" value="<?= $a['id'] ?>">
-                <button type="submit" name="delete_admin" class="btn btn-danger btn-sm">🗑️ Delete</button>
+                <button type="submit" name="delete_admin" class="btn btn-danger btn-sm"><?= uiIcon('trash') ?> Delete</button>
               </form>
             </td>
           </tr>
@@ -117,7 +119,7 @@ $admins = $conn->query("
 <!-- ✅ Modal for creating admin -->
 <div class="modal-overlay" id="adminModal">
   <div class="modal">
-    <h3>➕ Create New Admin</h3>
+    <h3><?= uiIcon('plus') ?> Create New Admin</h3>
     <form method="post">
       <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
       <input type="text" name="name" placeholder="Full Name" required>

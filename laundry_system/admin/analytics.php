@@ -1,5 +1,7 @@
 <?php
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
   header('Location: ../index.php');
@@ -198,13 +200,13 @@ $avgProcessingTime = $conn->query("
 <?php include '../includes/header.php'; ?>
 
 <div class="card">
-  <h2>📊 Business Analytics</h2>
+  <h2><?= uiIcon('chart') ?> Business Analytics</h2>
   <p class="muted">Deep insights into your laundry business performance and trends.</p>
 
   <!-- Monthly Comparison -->
   <div class="analytics-grid stagger">
     <div class="analytics-card">
-      <h3>📈 Monthly Performance</h3>
+      <h3><?= uiIcon('chart') ?> Monthly Performance</h3>
       
       <div class="comparison-box">
         <div>
@@ -232,7 +234,7 @@ $avgProcessingTime = $conn->query("
     </div>
 
     <div class="analytics-card">
-      <h3>🔁 Customer Retention</h3>
+      <h3><?= uiIcon('history') ?> Customer Retention</h3>
       <div class="metric-box">
         <div class="metric-value"><?= number_format($retentionRate, 1) ?>%</div>
         <div class="metric-label">Repeat Customer Rate</div>
@@ -250,7 +252,7 @@ $avgProcessingTime = $conn->query("
     </div>
 
     <div class="analytics-card">
-      <h3>⏱️ Processing Time</h3>
+      <h3><?= uiIcon('clock') ?> Processing Time</h3>
       <div class="metric-box">
         <div class="metric-value"><?= number_format($avgProcessingTime, 1) ?>h</div>
         <div class="metric-label">Average Processing Time</div>
@@ -258,11 +260,11 @@ $avgProcessingTime = $conn->query("
       <div style="margin-top: 15px; padding: 15px; background: #fef3c7; border-radius: 8px; text-align: center;">
         <p style="color: #92400e; font-size: 13px; margin: 0;">
           <?php if ($avgProcessingTime < 24): ?>
-            ✅ Excellent! Orders processed within 24 hours
+            <?= uiIcon('check') ?> Excellent! Orders processed within 24 hours
           <?php elseif ($avgProcessingTime < 48): ?>
-            ⚠️ Good! Most orders processed within 2 days
+            <?= uiIcon('info') ?> Good! Most orders processed within 2 days
           <?php else: ?>
-            ⏳ Consider optimizing workflow
+            <?= uiIcon('clock') ?> Consider optimizing workflow
           <?php endif; ?>
         </p>
       </div>
@@ -271,7 +273,7 @@ $avgProcessingTime = $conn->query("
 
   <!-- Last 7 Days Chart -->
   <div class="analytics-card" style="margin: 20px 0;">
-    <h3>📅 Last 7 Days Performance</h3>
+    <h3><?= uiIcon('calendar') ?> Last 7 Days Performance</h3>
     <div class="chart-container">
       <div class="bar-chart">
         <?php 
@@ -295,7 +297,7 @@ $avgProcessingTime = $conn->query("
 
   <!-- Peak Hours -->
   <div class="analytics-card">
-    <h3>🕐 Peak Business Hours</h3>
+    <h3><?= uiIcon('clock') ?> Peak Business Hours</h3>
     <p style="color: #6b7280; font-size: 14px; margin-bottom: 15px;">Top 5 busiest hours based on last 30 days</p>
     <ul class="peak-hours-list">
       <?php while ($hour = $peakHours->fetch_assoc()): ?>

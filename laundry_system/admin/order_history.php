@@ -1,5 +1,7 @@
 <?php
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require '../includes/security.php'; // CSRF helpers + session hardening
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -14,16 +16,16 @@ $error = '';
 if (isset($_POST['clear_history'])) {
   verifyCsrfToken();
   if ($conn->query("DELETE FROM orders WHERE status = 'Pickup'")) {
-    $success = "✅ Order history cleared successfully!";
+    $success = "Order history cleared successfully!";
   } else {
-    $error = "❌ Failed to clear history: " . $conn->error;
+    $error = "Failed to clear history: " . $conn->error;
   }
 }
 
 // Archive order (move to history - optional, for now just mark as archived)
 if (isset($_GET['archive'])) {
   if (!validateCsrfToken($_GET['token'] ?? '')) {
-    $error = "❌ Invalid security token. Please refresh and try again.";
+    $error = "Invalid security token. Please refresh and try again.";
   } else {
     $order_id = intval($_GET['archive']);
     if ($conn->query("UPDATE orders SET status = 'Archived' WHERE id = $order_id")) {
@@ -92,7 +94,7 @@ $stats = $conn->query("
 <?php include '../includes/header.php'; ?>
 
 <div class="card">
-  <h2>📜 Order History - Completed Orders</h2>
+  <h2><?= uiIcon('history') ?> Order History - Completed Orders</h2>
   <p class="muted" style="margin-bottom: var(--sp-5);">View all completed and picked up orders</p>
 
   <?php if ($success): ?>
@@ -132,17 +134,17 @@ $stats = $conn->query("
         <label>Filter by Month</label>
         <input type="month" name="filter_month" value="<?= htmlspecialchars($filterMonth) ?>">
       </div>
-      <button type="submit" class="btn">🔍 Filter</button>
+      <button type="submit" class="btn"><?= uiIcon('search') ?> Filter</button>
       <a href="order_history.php" class="btn btn-neutral">Reset</a>
-      <a href="export_csv.php?start=<?= $filterMonth ?: date('Y-m-01') ?>&end=<?= $filterDate ?: date('Y-m-d') ?>" class="btn btn-success">📥 Export CSV</a>
+      <a href="export_csv.php?start=<?= $filterMonth ?: date('Y-m-01') ?>&end=<?= $filterDate ?: date('Y-m-d') ?>" class="btn btn-success"><?= uiIcon('download') ?> Export CSV</a>
   </form>
 
   <!-- Action Buttons -->
   <div class="action-buttons">
-    <button onclick="window.print()" class="btn btn-warning">🖨️ Print History</button>
-    <form method="post" onsubmit="return confirm('⚠️ This will permanently delete all completed orders from history. Are you sure?');" style="display: inline;">
+      <button onclick="window.print()" class="btn btn-warning"><?= uiIcon('printer') ?> Print History</button>
+    <form method="post" onsubmit="return confirm('This will permanently delete all completed orders from history. Are you sure?');" style="display: inline;">
       <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
-      <button type="submit" name="clear_history" class="btn btn-danger">🗑️ Clear All History</button>
+      <button type="submit" name="clear_history" class="btn btn-danger"><?= uiIcon('trash') ?> Clear All History</button>
     </form>
   </div>
 
@@ -185,7 +187,7 @@ $stats = $conn->query("
               <a href="print_receipt.php?id=<?= $o['id'] ?>" target="_blank"
                 class="btn btn-ghost btn-sm"
                 title="Print Receipt">
-                🖨️
+                <?= uiIcon('printer') ?>
               </a>
             </td>
           </tr>
@@ -193,7 +195,7 @@ $stats = $conn->query("
         <?php else: ?>
           <tr>
             <td colspan="9" style="text-align: center; padding: 40px; color: var(--text-muted); font-style: normal;">
-              <div style="font-size: 48px; margin-bottom: 15px;">📭</div>
+              <div class="empty-icon"><?= uiIcon('mail') ?></div>
               <strong>No completed orders yet</strong>
               <p style="margin: 10px 0 0 0; font-size: 14px;">Completed orders will appear here</p>
             </td>

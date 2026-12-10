@@ -42,10 +42,10 @@ define('DB_DEBUG', getenv('DB_DEBUG') === 'true');
 
 if ($dbHost === '' || $dbUser === '' || $dbName === '') {
     if (DB_DEBUG) {
-        die("❌ Database configuration missing. Create laundry_system/includes/config.local.php " .
+        die("Database configuration missing. Create laundry_system/includes/config.local.php " .
             "returning DB_HOST, DB_USER, DB_PASS and DB_NAME, or set them as environment variables.");
     }
-    die("❌ Unable to connect to database.");
+    die("Unable to connect to database.");
 }
 
 define('DB_HOST', $dbHost);
@@ -75,10 +75,10 @@ try {
 
 } catch (Exception $e) {
     if (DB_DEBUG) {
-        die("❌ Database Connection Error: " . $e->getMessage());
+        die("Database Connection Error: " . $e->getMessage());
     } else {
         // Generic error for production
-        die("❌ Unable to connect to database.");
+        die("Unable to connect to database.");
     }
 }
 

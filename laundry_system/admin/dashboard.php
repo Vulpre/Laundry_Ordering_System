@@ -1,6 +1,8 @@
 <?php
 
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require '../includes/constants.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== ROLE_ADMIN) {
@@ -220,7 +222,7 @@ $recentOrders = $conn->query("
 <div class="dashboard-section">
     <div class="section-title">
         <h3 style="margin-top:0"><?= uiIcon('orders') ?> Recent Orders</h3>
-        <a class="btn btn-ghost btn-sm" href="manage_orders.php">View all orders →</a>
+        <a class="btn btn-ghost btn-sm" href="manage_orders.php">View all orders <?= uiIcon('arrow-right') ?></a>
     </div>
     <div class="table-wrap">
         <table class="table">

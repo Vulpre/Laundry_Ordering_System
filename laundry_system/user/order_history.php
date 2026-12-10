@@ -4,6 +4,8 @@
  */
 require '../includes/security.php';
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== ROLE_USER) {
     header('Location: ../index.php');
@@ -75,7 +77,7 @@ $stmt->close();
 
     <?php if (empty($orders)): ?>
       <div class="empty-state">
-        <span class="empty-icon">🧺</span>
+        <span class="empty-icon"><?= uiIcon('laundry') ?></span>
         <p>No completed orders yet.</p>
       </div>
     <?php else: ?>

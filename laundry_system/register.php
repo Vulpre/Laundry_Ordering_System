@@ -14,6 +14,8 @@
 
 require 'includes/security.php'; // session hardening, security headers, CSRF + rate limiting
 require 'db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 
 // ============================================================================
 // INITIALIZE VARIABLES
@@ -35,10 +37,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
   // Rate limit + CSRF protection
   if (!checkRateLimit('register', RATE_LIMIT_REGISTER, RATE_LIMIT_WINDOW)) {
-    $err = '❌ Too many registration attempts. Please wait a minute and try again.';
+    $err = 'Too many registration attempts. Please wait a minute and try again.';
     error_log("Rate limit hit - register, IP: {$_SERVER['REMOTE_ADDR']}");
   } elseif (!validateCsrfToken()) {
-    $err = '❌ Your session expired. Please refresh the page and try again.';
+    $err = 'Your session expired. Please refresh the page and try again.';
     error_log("CSRF validation failed - register, IP: {$_SERVER['REMOTE_ADDR']}");
   } else {
 
@@ -48,38 +50,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   
   // Check if fields are empty
   if (empty($name) || empty($email) || empty($password)) {
-    $err = '❌ Please fill in all fields.';
+    $err = 'Please fill in all fields.';
   }
   // Validate name length
   elseif (strlen($name) < 2) {
-    $err = '❌ Name must be at least 2 characters long.';
+    $err = 'Name must be at least 2 characters long.';
   }
   elseif (strlen($name) > 100) {
-    $err = '❌ Name cannot exceed 100 characters.';
+    $err = 'Name cannot exceed 100 characters.';
   }
   // Validate email format
   elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $err = '❌ Please enter a valid email address.';
+    $err = 'Please enter a valid email address.';
   }
   // Validate password length
   elseif (strlen($password) < 8) {
-    $err = '❌ Password must be at least 8 characters long.';
+    $err = 'Password must be at least 8 characters long.';
   }
   // Validate password has uppercase letter
   elseif (!preg_match('/[A-Z]/', $password)) {
-    $err = '❌ Password must contain at least one uppercase letter (A-Z).';
+    $err = 'Password must contain at least one uppercase letter (A-Z).';
   }
   // Validate password has lowercase letter
   elseif (!preg_match('/[a-z]/', $password)) {
-    $err = '❌ Password must contain at least one lowercase letter (a-z).';
+    $err = 'Password must contain at least one lowercase letter (a-z).';
   }
   // Validate password has number
   elseif (!preg_match('/[0-9]/', $password)) {
-    $err = '❌ Password must contain at least one number (0-9).';
+    $err = 'Password must contain at least one number (0-9).';
   }
   // Validate password is not too long (prevent DoS)
   elseif (strlen($password) > 255) {
-    $err = '❌ Password is too long.';
+    $err = 'Password is too long.';
   }
   else {
     // ====================================================================
@@ -113,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       
       if ($checkStmt->num_rows > 0) {
         // Email already registered
-        $err = '❌ This email is already registered. Please <a href="index.php">login</a> instead.';
+        $err = 'This email is already registered. Please <a href="index.php">login</a> instead.';
         error_log("⚠️  Registration attempt with existing email: {$email}, IP: {$_SERVER['REMOTE_ADDR']}");
       } else {
         // ================================================================
@@ -150,7 +152,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         error_log("✅ New user registered - ID: {$newUserId}, Name: {$name}, Email: {$email}, IP: {$_SERVER['REMOTE_ADDR']}");
         
         // Set success message
-        $_SESSION['success'] = '✅ Registration successful! Please log in with your email and password.';
+        $_SESSION['success'] = 'Registration successful! Please log in with your email and password.';
         
         // Close statement
         $insertStmt->close();
@@ -164,7 +166,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       
     } catch (Exception $e) {
       error_log("❌ Registration error: " . $e->getMessage());
-      $err = '❌ An error occurred during registration. Please try again later.';
+      $err = 'An error occurred during registration. Please try again later.';
     }
   }
   }
@@ -184,10 +186,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body class="auth-page">
   <main class="card auth-card">
     <div class="auth-brand">
-      <span class="auth-logo" aria-hidden="true">🧺</span>
+      <span class="auth-logo"><?= uiIcon('laundry') ?></span>
       <span>FreshFold Laundry</span>
     </div>
-    <h2>Create Account ✨</h2>
+    <h2>Create Account</h2>
     <p class="sub">Join our laundry service to track your orders easily</p>
 
     <!-- Error Message -->
@@ -242,7 +244,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
       <!-- Password Requirements -->
       <small style="display: block; margin-top: 8px;">
-        🔐 Requirements: At least 8 characters, with uppercase (A-Z), lowercase (a-z), and numbers (0-9)
+        <?= uiIcon('info') ?> Requirements: At least 8 characters, with uppercase (A-Z), lowercase (a-z), and numbers (0-9)
       </small>
 
       <!-- Password Strength Indicator -->
@@ -261,7 +263,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <p>Already have an account? <a href="index.php">Log In</a></p>
 
     <nav class="auth-links" aria-label="Other links">
-      <a href="landing.php">🏠 Shop home</a>
+      <a href="landing.php"><?= uiIcon('home') ?> Shop home</a>
       <a href="landing.php#services">Services &amp; pricing</a>
       <a href="landing.php#how-it-works">How it works</a>
     </nav>
@@ -316,25 +318,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
       if (!name || !email || !password) {
         e.preventDefault();
-        alert('❌ Please fill in all fields');
+        alert('Please fill in all fields');
         return false;
       }
 
       if (name.length < 2) {
         e.preventDefault();
-        alert('❌ Name must be at least 2 characters');
+        alert('Name must be at least 2 characters');
         return false;
       }
 
       if (password.length < 8) {
         e.preventDefault();
-        alert('❌ Password must be at least 8 characters');
+        alert('Password must be at least 8 characters');
         return false;
       }
 
       if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
         e.preventDefault();
-        alert('❌ Password must contain uppercase, lowercase, and numbers');
+        alert('Password must contain uppercase, lowercase, and numbers');
         return false;
       }
     });

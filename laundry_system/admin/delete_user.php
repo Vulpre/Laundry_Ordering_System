@@ -1,5 +1,7 @@
 <?php
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require '../includes/security.php'; // CSRF helpers + session hardening
 
 // ✅ Ensure only admins can access this
@@ -23,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['user_id'])) {
         $row = $result->fetch_assoc();
 
         if ($row['role'] === 'admin') {
-            $_SESSION['error'] = "❌ You cannot delete another admin account.";
+            $_SESSION['error'] = "You cannot delete another admin account.";
         } else {
             // ✅ Delete all related orders first (to prevent orphan data)
             $conn->query("DELETE FROM orders WHERE user_id = $user_id");
@@ -33,14 +35,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['user_id'])) {
             $delete = $conn->prepare("DELETE FROM users WHERE id = ?");
             $delete->bind_param('i', $user_id);
             if ($delete->execute()) {
-                $_SESSION['success'] = "✅ User and their orders were successfully deleted.";
+                $_SESSION['success'] = "User and their orders were successfully deleted.";
             } else {
-                $_SESSION['error'] = "⚠️ Failed to delete user. Please try again.";
+                $_SESSION['error'] = "Failed to delete user. Please try again.";
             }
             $delete->close();
         }
     } else {
-        $_SESSION['error'] = "⚠️ User not found.";
+        $_SESSION['error'] = "User not found.";
     }
 
     $check->close();

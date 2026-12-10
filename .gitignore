@@ -1,5 +1,6 @@
 # Local environment configuration (contains database credentials)
 laundry_system/includes/config.local.php
+laundry_system/includes/config.*.local.php
 
 # Dependencies managed elsewhere
 /vendor/

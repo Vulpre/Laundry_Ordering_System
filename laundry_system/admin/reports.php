@@ -1,5 +1,7 @@
 <?php
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
   header('Location: ../index.php');
@@ -104,7 +106,7 @@ $paymentMethods = $conn->query("
 <?php include '../includes/header.php'; ?>
 
 <div class="card">
-  <h2>📊 Sales Reports & Analytics</h2>
+  <h2><?= uiIcon('chart') ?> Sales Reports &amp; Analytics</h2>
   <p class="muted">Comprehensive business insights and performance metrics</p>
 
   <div class="filter-panel">
@@ -117,7 +119,7 @@ $paymentMethods = $conn->query("
         <label for="end_date">End Date</label>
         <input type="date" id="end_date" name="end_date" value="<?= htmlspecialchars($endDate) ?>" required>
       </div>
-      <button type="submit" class="btn">🔍 Filter</button>
+      <button type="submit" class="btn"><?= uiIcon('search') ?> Filter</button>
       <a href="reports.php" class="btn btn-neutral">Reset</a>
     </form>
   </div>
@@ -146,13 +148,13 @@ $paymentMethods = $conn->query("
   </div>
 
   <div class="action-buttons">
-    <a href="export_csv.php?start=<?= $startDate ?>&end=<?= $endDate ?>" class="btn btn-success">📥 Export CSV</a>
-    <a href="export_excel.php?start=<?= $startDate ?>&end=<?= $endDate ?>" class="btn btn-accent">📊 Export Excel</a>
-    <button onclick="window.print()" class="btn btn-warning">🖨️ Print Report</button>
+    <a href="export_csv.php?start=<?= $startDate ?>&end=<?= $endDate ?>" class="btn btn-success"><?= uiIcon('download') ?> Export CSV</a>
+    <a href="export_excel.php?start=<?= $startDate ?>&end=<?= $endDate ?>" class="btn btn-accent"><?= uiIcon('chart') ?> Export Excel</a>
+    <button onclick="window.print()" class="btn btn-warning"><?= uiIcon('printer') ?> Print Report</button>
   </div>
 
   <div class="dashboard-section">
-    <h3>📅 Daily Sales Breakdown</h3>
+    <h3><?= uiIcon('calendar') ?> Daily Sales Breakdown</h3>
     <div class="table-wrap">
     <table class="table">
       <thead>
@@ -178,7 +180,7 @@ $paymentMethods = $conn->query("
   </div>
 
   <div class="dashboard-section">
-    <h3>🧺 Service Performance</h3>
+    <h3><?= uiIcon('laundry') ?> Service Performance</h3>
     <div class="table-wrap">
     <table class="table">
       <thead>
@@ -213,7 +215,7 @@ $paymentMethods = $conn->query("
   </div>
 
   <div class="dashboard-section">
-    <h3>👑 Top Customers</h3>
+    <h3><?= uiIcon('award') ?> Top Customers</h3>
     <div class="table-wrap">
     <table class="table">
       <thead>
@@ -225,7 +227,7 @@ $paymentMethods = $conn->query("
         <tr>
           <td class="center">
             <strong class="<?= $rank <= 3 ? 'rank-top' : 'rank-other' ?>">
-              <?= $rank == 1 ? '🥇' : ($rank == 2 ? '🥈' : ($rank == 3 ? '🥉' : $rank)) ?>
+              <?= $rank <= 3 ? uiIcon('award') : $rank ?>
             </strong>
           </td>
           <td><strong><?= htmlspecialchars($customer['name']) ?></strong></td>
@@ -244,7 +246,7 @@ $paymentMethods = $conn->query("
   </div>
 
   <div class="dashboard-section">
-    <h3>💳 Payment Method Breakdown</h3>
+    <h3><?= uiIcon('card') ?> Payment Method Breakdown</h3>
     <div class="table-wrap">
     <table class="table">
       <thead>

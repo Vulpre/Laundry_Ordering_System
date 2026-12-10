@@ -1,5 +1,7 @@
 <?php
 require '../db_connect.php';
+/** @var mysqli $conn Connection initialized by db_connect.php. */
+$conn = $GLOBALS['conn'];
 require '../includes/security.php'; // CSRF helpers + session hardening
 require '../includes/notification_helper.php';
 
@@ -13,13 +15,13 @@ $result = '';
 if (isset($_POST['test'])) {
   verifyCsrfToken();
   try {
-    if (sendNotification($conn, $_SESSION['user_id'], 'info', '🧪 Test Notification', 'This is a test notification. If you see this, notifications are working!', 'notifications.php')) {
-      $result = "✅ Test notification sent successfully! Check your notifications page.";
+    if (sendNotification($conn, $_SESSION['user_id'], 'info', 'Test Notification', 'This is a test notification. If you see this, notifications are working!', 'notifications.php')) {
+      $result = "Test notification sent successfully! Check your notifications page.";
     } else {
-      $result = "❌ Failed to send notification. Check error logs.";
+      $result = "Failed to send notification. Check error logs.";
     }
   } catch (Exception $e) {
-    $result = "❌ Error: " . $e->getMessage();
+    $result = "Error: " . $e->getMessage();
   }
 }
 
@@ -27,9 +29,9 @@ if (isset($_POST['test_order'])) {
   verifyCsrfToken();
   try {
     notifyNewOrder($conn, 9999, "Test Customer", 500);
-    $result = "✅ Test order notification sent! Check notifications and email.";
+      $result = "Test order notification sent! Check notifications and email.";
   } catch (Exception $e) {
-    $result = "❌ Error: " . $e->getMessage();
+    $result = "Error: " . $e->getMessage();
   }
 }
 
@@ -45,12 +47,12 @@ if (isset($_POST['test_email'])) {
   
   try {
     if (testEmailSending($test_email, $user_name)) {
-      $result = "✅ Test email sent to $test_email! Check your inbox.";
+      $result = "Test email sent to $test_email! Check your inbox.";
     } else {
-      $result = "❌ Failed to send email. Check SMTP configuration.";
+      $result = "Failed to send email. Check SMTP configuration.";
     }
   } catch (Exception $e) {
-    $result = "❌ Email Error: " . $e->getMessage();
+    $result = "Email Error: " . $e->getMessage();
   }
 }
 
@@ -62,7 +64,7 @@ try {
   $stmt->close();
 } catch (Exception $e) {
   $notifCount = 0;
-  $result = "⚠️ Notifications table may not exist. Error: " . $e->getMessage();
+  $result = "Notifications table may not exist. Error: " . $e->getMessage();
 }
 ?>
 <!doctype html>
@@ -87,18 +89,18 @@ try {
 <?php include '../includes/header.php'; ?>
 
 <div class="card">
-  <h2>🧪 Test Notification & Email System</h2>
+  <h2><?= uiIcon('bell') ?> Test Notification &amp; Email System</h2>
   <p style="color: #6b7280; margin-bottom: 20px;">Test your notification and email configuration</p>
   
   <?php if ($result): ?>
-    <div class="<?= strpos($result, '✅') !== false ? 'success' : 'error' ?>">
+    <div class="<?= stripos($result, 'success') !== false ? 'success' : 'error' ?>">
       <?= $result ?>
     </div>
   <?php endif; ?>
 
   <div class="info-box">
-    <p><strong>👤 Your User ID:</strong> <?= $_SESSION['user_id'] ?></p>
-    <p><strong>📧 Your Email:</strong> <?php
+    <p><strong><?= uiIcon('user') ?> Your User ID:</strong> <?= $_SESSION['user_id'] ?></p>
+    <p><strong><?= uiIcon('mail') ?> Your Email:</strong> <?php
     $stmt = $conn->prepare("SELECT email FROM users WHERE id = ?");
     $stmt->bind_param('i', $_SESSION['user_id']);
     $stmt->execute();
@@ -106,30 +108,30 @@ try {
     $stmt->close();
     echo $email ?? 'Not set';
     ?></p>
-    <p><strong>🔔 Your Notifications:</strong> <?= $notifCount ?> total</p>
+    <p><strong><?= uiIcon('bell') ?> Your Notifications:</strong> <?= $notifCount ?> total</p>
   </div>
 
   <div class="test-section">
-    <h3>🔔 Test System Notifications</h3>
+    <h3><?= uiIcon('bell') ?> Test System Notifications</h3>
     <p style="color: #6b7280; margin-bottom: 15px;">These notifications appear in the notifications page</p>
     
     <form method="post" style="display: inline-block; margin: 10px;">
       <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
       <button type="submit" name="test" style="background: #2563eb; color: white; padding: 15px 30px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
-        🔔 Send Test Notification
+        <?= uiIcon('bell') ?> Send Test Notification
       </button>
     </form>
 
     <form method="post" style="display: inline-block; margin: 10px;">
       <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
       <button type="submit" name="test_order" style="background: #10b981; color: white; padding: 15px 30px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
-        📦 Test Order Notification
+        <?= uiIcon('box') ?> Test Order Notification
       </button>
     </form>
   </div>
 
   <div class="test-section">
-    <h3>📧 Test Email Sending</h3>
+    <h3><?= uiIcon('mail') ?> Test Email Sending</h3>
     <p style="color: #6b7280; margin-bottom: 15px;">Send a test email to verify SMTP configuration</p>
     
     <form method="post" style="max-width: 500px;">
@@ -140,12 +142,12 @@ try {
           style="width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px;">
       </div>
       <button type="submit" name="test_email" style="background: #f59e0b; color: white; padding: 15px 30px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
-        📧 Send Test Email
+        <?= uiIcon('send') ?> Send Test Email
       </button>
     </form>
 
     <div class="warning-box">
-      <p style="margin: 0;"><strong>⚠️ Important:</strong> Configure SMTP on the <a href="email_settings.php">Email Settings</a> page — emails are sent through PHPMailer when SMTP is configured, otherwise through PHP's mail().</p>
+      <p style="margin: 0;"><strong><?= uiIcon('info') ?> Important:</strong> Configure SMTP on the <a href="email_settings.php">Email Settings</a> page — emails are sent through PHPMailer when SMTP is configured, otherwise through PHP's mail().</p>
       <ul style="margin: 10px 0 0 20px;">
         <li>Update SMTP settings for Gmail</li>
         <li>Or use PHP's built-in mail() function</li>
@@ -156,13 +158,13 @@ try {
 
   <div style="margin-top: 20px; text-align: center;">
     <a href="notifications.php" style="color: #2563eb; text-decoration: underline; font-weight: 600; font-size: 16px;">
-      → Go to Notifications Page
+      <?= uiIcon('arrow-right') ?> Go to Notifications Page
     </a>
   </div>
 
   <hr style="margin: 30px 0;">
 
-  <h3>📋 Recent Notifications</h3>
+  <h3><?= uiIcon('orders') ?> Recent Notifications</h3>
   <?php
   try {
     $stmt = $conn->prepare("SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 5");
@@ -188,14 +190,14 @@ try {
           <td><span style="background: #dbeafe; padding: 4px 8px; border-radius: 4px; font-size: 12px;"><?= htmlspecialchars($n['type']) ?></span></td>
           <td><strong><?= htmlspecialchars($n['title']) ?></strong></td>
           <td><?= htmlspecialchars(substr($n['message'], 0, 50)) ?>...</td>
-          <td style="text-align: center;"><?= $n['is_read'] ? '✅' : '❌' ?></td>
+          <td style="text-align: center;"><?= $n['is_read'] ? uiIcon('check') : uiIcon('info') ?></td>
           <td><?= date('M d, Y h:i A', strtotime($n['created_at'])) ?></td>
         </tr>
         <?php endwhile; ?>
       </table>
     <?php else: ?>
       <p style="text-align: center; padding: 40px; color: #6b7280;">
-        <span style="font-size: 48px; display: block; margin-bottom: 10px;">🔭</span>
+        <span class="empty-icon" style="display: block; margin-bottom: 10px;"><?= uiIcon('bell') ?></span>
         No notifications yet. Click "Send Test Notification" above to create one.
       </p>
     <?php endif; ?>
