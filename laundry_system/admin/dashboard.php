@@ -1,5 +1,4 @@
 <?php
-session_start();
 
 require '../db_connect.php';
 require '../includes/constants.php';
@@ -13,106 +12,66 @@ $today      = date('Y-m-d');
 $thisMonth  = date('Y-m');
 $lastMonth  = date('Y-m', strtotime('-1 month'));
 
-$todayOrders = $conn->query("
-    SELECT COUNT(*) AS count 
-    FROM orders 
-    WHERE DATE(created_at) = '$today'
-")->fetch_assoc()['count'];
+// Single aggregate query for all order metrics (was one query per metric)
+$statsStmt = $conn->prepare("
+    SELECT
+        COUNT(*) AS total_orders,
+        IFNULL(SUM(CASE WHEN DATE(created_at) = ? THEN 1 ELSE 0 END), 0) AS today_orders,
+        IFNULL(SUM(CASE WHEN DATE(created_at) = ? AND payment_status = 'Paid' THEN total_cost ELSE 0 END), 0) AS today_revenue,
+        IFNULL(SUM(CASE WHEN DATE_FORMAT(created_at, '%Y-%m') = ? THEN 1 ELSE 0 END), 0) AS month_orders,
+        IFNULL(SUM(CASE WHEN DATE_FORMAT(created_at, '%Y-%m') = ? AND payment_status = 'Paid' THEN total_cost ELSE 0 END), 0) AS month_revenue,
+        IFNULL(SUM(CASE WHEN DATE_FORMAT(created_at, '%Y-%m') = ? AND payment_status = 'Paid' THEN total_cost ELSE 0 END), 0) AS last_month_revenue,
+        IFNULL(SUM(CASE WHEN payment_status = 'Paid' THEN total_cost ELSE 0 END), 0) AS total_revenue,
+        IFNULL(SUM(CASE WHEN payment_status != 'Paid' THEN total_cost ELSE 0 END), 0) AS pending_payments,
+        IFNULL(SUM(CASE WHEN status NOT IN ('Pickup') THEN 1 ELSE 0 END), 0) AS active_orders,
+        IFNULL(SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END), 0) AS pending_orders,
+        IFNULL(SUM(CASE WHEN status = 'In Progress' THEN 1 ELSE 0 END), 0) AS in_progress_orders,
+        IFNULL(SUM(CASE WHEN status = 'Ready' THEN 1 ELSE 0 END), 0) AS ready_orders,
+        IFNULL(SUM(CASE WHEN status = 'Pickup' THEN 1 ELSE 0 END), 0) AS completed_orders
+    FROM orders
+");
+$statsStmt->bind_param('sssss', $today, $today, $thisMonth, $thisMonth, $lastMonth);
+$statsStmt->execute();
+$s = $statsStmt->get_result()->fetch_assoc() ?: [];
+$statsStmt->close();
 
-$todayRevenue = $conn->query("
-    SELECT IFNULL(SUM(total_cost), 0) AS total 
-    FROM orders 
-    WHERE DATE(created_at) = '$today' 
-      AND payment_status = 'Paid'
-")->fetch_assoc()['total'];
-
-$monthOrders = $conn->query("
-    SELECT COUNT(*) AS count 
-    FROM orders 
-    WHERE DATE_FORMAT(created_at, '%Y-%m') = '$thisMonth'
-")->fetch_assoc()['count'];
-
-$monthRevenue = $conn->query("
-    SELECT IFNULL(SUM(total_cost), 0) AS total 
-    FROM orders 
-    WHERE DATE_FORMAT(created_at, '%Y-%m') = '$thisMonth' 
-      AND payment_status = 'Paid'
-")->fetch_assoc()['total'];
-
-$lastMonthRevenue = $conn->query("
-    SELECT IFNULL(SUM(total_cost), 0) AS total 
-    FROM orders 
-    WHERE DATE_FORMAT(created_at, '%Y-%m') = '$lastMonth' 
-      AND payment_status = 'Paid'
-")->fetch_assoc()['total'];
+$todayOrders      = $s['today_orders'] ?? 0;
+$todayRevenue     = $s['today_revenue'] ?? 0;
+$monthOrders      = $s['month_orders'] ?? 0;
+$monthRevenue     = $s['month_revenue'] ?? 0;
+$lastMonthRevenue = $s['last_month_revenue'] ?? 0;
+$totalOrders      = $s['total_orders'] ?? 0;
+$activeOrders     = $s['active_orders'] ?? 0;
+$totalRevenue     = $s['total_revenue'] ?? 0;
+$pendingPayments  = $s['pending_payments'] ?? 0;
+$pendingOrders    = $s['pending_orders'] ?? 0;
+$inProgressOrders = $s['in_progress_orders'] ?? 0;
+$readyOrders      = $s['ready_orders'] ?? 0;
+$completedOrders  = $s['completed_orders'] ?? 0;
 
 $revenueGrowth = $lastMonthRevenue > 0
     ? (($monthRevenue - $lastMonthRevenue) / $lastMonthRevenue) * 100
     : 0;
 
-$totalOrders = $conn->query("
-    SELECT COUNT(*) AS count 
-    FROM orders
-")->fetch_assoc()['count'];
-
-$activeOrders = $conn->query("
-    SELECT COUNT(*) AS count 
-    FROM orders 
-    WHERE status NOT IN ('Pickup')
-")->fetch_assoc()['count'];
-
-$totalRevenue = $conn->query("
-    SELECT IFNULL(SUM(total_cost), 0) AS total 
-    FROM orders 
-    WHERE payment_status = 'Paid'
-")->fetch_assoc()['total'];
-
-$pendingPayments = $conn->query("
-    SELECT IFNULL(SUM(total_cost), 0) AS total 
-    FROM orders 
-    WHERE payment_status != 'Paid'
-")->fetch_assoc()['total'];
-
 $avgOrderValue = $totalOrders > 0
     ? $totalRevenue / $totalOrders
     : 0;
 
-$pendingOrders = $conn->query("
-    SELECT COUNT(*) AS count 
-    FROM orders 
-    WHERE status = 'Pending'
-")->fetch_assoc()['count'];
-
-$inProgressOrders = $conn->query("
-    SELECT COUNT(*) AS count 
-    FROM orders 
-    WHERE status = 'In Progress'
-")->fetch_assoc()['count'];
-
-$readyOrders = $conn->query("
-    SELECT COUNT(*) AS count 
-    FROM orders 
-    WHERE status = 'Ready'
-")->fetch_assoc()['count'];
-
-$completedOrders = $conn->query("
-    SELECT COUNT(*) AS count 
-    FROM orders 
-    WHERE status = 'Pickup'
-")->fetch_assoc()['count'];
-
-$totalCustomers = $conn->query("
-    SELECT COUNT(*) AS count 
-    FROM users 
+// Customer counts (single query)
+$customerStmt = $conn->prepare("
+    SELECT
+        COUNT(*) AS total_customers,
+        IFNULL(SUM(CASE WHEN DATE_FORMAT(created_at, '%Y-%m') = ? THEN 1 ELSE 0 END), 0) AS new_customers_month
+    FROM users
     WHERE role = 'user'
-")->fetch_assoc()['count'];
+");
+$customerStmt->bind_param('s', $thisMonth);
+$customerStmt->execute();
+$c = $customerStmt->get_result()->fetch_assoc() ?: [];
+$customerStmt->close();
 
-$newCustomersMonth = $conn->query("
-    SELECT COUNT(*) AS count 
-    FROM users 
-    WHERE role = 'user' 
-      AND DATE_FORMAT(created_at, '%Y-%m') = '$thisMonth'
-")->fetch_assoc()['count'];
+$totalCustomers    = $c['total_customers'] ?? 0;
+$newCustomersMonth = $c['new_customers_month'] ?? 0;
 
 $recentOrders = $conn->query("
     SELECT 
@@ -129,98 +88,55 @@ $recentOrders = $conn->query("
 ");
 ?>
 <!doctype html>
-<html>
+<html lang="en">
 <head>
     <meta charset="utf-8">
-    <title>Admin Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#08243c">
+    <title>Admin Dashboard - Laundry Management System</title>
     <link rel="stylesheet" href="../css/admin-theme.css">
 
     <style>
-        .kpi-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-            gap: 20px;
-            margin: 30px 0;
+        /* Decorative water bubbles for the dashboard header (gentle, one layer) */
+        .bubbles {
+            position: absolute;
+            inset: 0;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 0;
         }
-
-        .kpi-card {
-            background: white;
-            border-radius: 12px;
-            padding: 25px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-            transition: transform 0.3s;
+        .bubbles span {
+            position: absolute;
+            bottom: -30px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 32% 30%, rgba(255,255,255,0.9), rgba(6,182,212,0.35));
+            border: 1px solid rgba(6,182,212,0.35);
+            animation: ds-bubble-rise 16s linear infinite;
+            opacity: 0;
         }
+        .bubbles span:nth-child(1) { left: 6%;  width: 16px; height: 16px; animation-delay: 0s;    animation-duration: 15s; }
+        .bubbles span:nth-child(2) { left: 24%; width: 10px; height: 10px; animation-delay: 3.5s;  animation-duration: 18s; }
+        .bubbles span:nth-child(3) { left: 52%; width: 14px; height: 14px; animation-delay: 7s;    animation-duration: 17s; }
+        .bubbles span:nth-child(4) { left: 74%; width: 9px;  height: 9px;  animation-delay: 10s;   animation-duration: 19s; }
+        .bubbles span:nth-child(5) { left: 88%; width: 18px; height: 18px; animation-delay: 12.5s; animation-duration: 20s; }
 
-        .kpi-card:hover {
-            transform: translateY(-5px);
-        }
-
-        .kpi-icon {
-            font-size: 32px;
-            margin-bottom: 10px;
-        }
-
-        .kpi-label {
-            font-size: 13px;
-            color: #6b7280;
-            font-weight: 600;
-            text-transform: uppercase;
-            margin-bottom: 8px;
-        }
-
-        .kpi-value {
-            font-size: 32px;
-            font-weight: 700;
-            color: #1f2937;
-            margin-bottom: 8px;
-        }
-
-        .kpi-change {
-            font-size: 13px;
-            font-weight: 600;
-        }
-
-        .kpi-change.positive {
-            color: #10b981;
-        }
-
-        .kpi-change.negative {
-            color: #ef4444;
-        }
-
-        .dashboard-section {
-            background: white;
-            border-radius: 12px;
-            padding: 25px;
-            margin: 20px 0;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
-        }
-
-        .quick-actions {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 15px;
-            margin-top: 20px;
-        }
-
-        .action-btn {
-            background: linear-gradient(135deg, #2563eb, #1e40af);
-            color: white;
-            padding: 15px 20px;
-            border-radius: 10px;
-            text-decoration: none;
-            text-align: center;
-            font-weight: 600;
-            transition: all 0.3s;
+        .dashboard-head {
+            position: relative;
+            z-index: 1;
             display: flex;
             align-items: center;
-            justify-content: center;
-            gap: 10px;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
         }
-
-        .action-btn:hover {
-            transform: translateY(-3px);
-            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.3);
+        .dashboard-head .greeting {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--aqua-dark);
+            background: var(--aqua-soft);
+            border: 1px solid #bfeaf3;
+            border-radius: 999px;
+            padding: 6px 14px;
         }
     </style>
 </head>
@@ -229,12 +145,124 @@ $recentOrders = $conn->query("
 <?php include '../includes/header.php'; ?>
 
 <div class="card">
-    <h2>📊 Admin Dashboard</h2>
+    <div class="bubbles" aria-hidden="true">
+        <span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <div class="dashboard-head">
+        <h2><?= uiIcon('dashboard') ?> Admin Dashboard</h2>
+        <span class="greeting">FreshFold Laundry · <?= date('l, M d, Y') ?></span>
+    </div>
 
     <!-- KPI GRID -->
-    <div class="kpi-grid">
-        <!-- Cards unchanged, formatting only -->
-        ...
+    <div class="kpi-grid stagger">
+        <div class="kpi-card">
+            <div class="kpi-icon"><?= uiIcon('laundry') ?></div>
+            <div class="kpi-label">Orders Today</div>
+            <div class="kpi-value"><?= (int) $todayOrders ?></div>
+            <div class="kpi-change <?= $revenueGrowth >= 0 ? 'positive' : 'negative' ?>">
+                <?= $revenueGrowth >= 0 ? '▲' : '▼' ?> <?= number_format(abs($revenueGrowth), 1) ?>% revenue vs last month
+            </div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon"><?= uiIcon('tag') ?></div>
+            <div class="kpi-label">Revenue Today</div>
+            <div class="kpi-value">₱<?= number_format((float) $todayRevenue, 2) ?></div>
+            <div class="kpi-change">Month: ₱<?= number_format((float) $monthRevenue, 2) ?></div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon"><?= uiIcon('box') ?></div>
+            <div class="kpi-label">Active Orders</div>
+            <div class="kpi-value"><?= (int) $activeOrders ?></div>
+            <div class="kpi-change"><?= (int) $pendingOrders ?> pending · <?= (int) $inProgressOrders ?> in progress</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon"><?= uiIcon('check') ?></div>
+            <div class="kpi-label">Ready for Pickup</div>
+            <div class="kpi-value"><?= (int) $readyOrders ?></div>
+            <div class="kpi-change"><?= (int) $completedOrders ?> completed</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon"><?= uiIcon('orders') ?></div>
+            <div class="kpi-label">Total Revenue</div>
+            <div class="kpi-value">₱<?= number_format((float) $totalRevenue, 2) ?></div>
+            <div class="kpi-change">Avg order: ₱<?= number_format((float) $avgOrderValue, 2) ?></div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon"><?= uiIcon('clock') ?></div>
+            <div class="kpi-label">Unpaid Balance</div>
+            <div class="kpi-value">₱<?= number_format((float) $pendingPayments, 2) ?></div>
+            <div class="kpi-change">Collected on pickup</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon"><?= uiIcon('users') ?></div>
+            <div class="kpi-label">Customers</div>
+            <div class="kpi-value"><?= (int) $totalCustomers ?></div>
+            <div class="kpi-change positive">+<?= (int) $newCustomersMonth ?> this month</div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon"><?= uiIcon('chart') ?></div>
+            <div class="kpi-label">Orders This Month</div>
+            <div class="kpi-value"><?= (int) $monthOrders ?></div>
+            <div class="kpi-change"><?= (int) $totalOrders ?> all time</div>
+        </div>
+    </div>
+</div>
+
+<!-- RECENT ORDERS -->
+<div class="dashboard-section">
+    <div class="section-title">
+        <h3 style="margin-top:0"><?= uiIcon('orders') ?> Recent Orders</h3>
+        <a class="btn btn-ghost btn-sm" href="manage_orders.php">View all orders →</a>
+    </div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">Order</th>
+                    <th scope="col">Customer</th>
+                    <th scope="col">Total</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Payment</th>
+                    <th scope="col">Date</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if ($recentOrders && $recentOrders->num_rows > 0): ?>
+                    <?php while ($r = $recentOrders->fetch_assoc()): ?>
+                        <tr class="hover-lift">
+                            <td>#<?= (int) $r['id'] ?></td>
+                            <td><?= esc($r['customer'] ?? 'Walk-in') ?></td>
+                            <td>₱<?= number_format((float) $r['total_cost'], 2) ?></td>
+                            <td><?= orderStatusBadge($r['status']) ?></td>
+                            <td><span class="badge <?= paymentStatusClass($r['payment_status']) ?>"><?= esc($r['payment_status']) ?></span></td>
+                            <td class="muted"><?= date('M d, Y', strtotime($r['created_at'])) ?></td>
+                        </tr>
+                    <?php endwhile; ?>
+                <?php else: ?>
+                    <tr><td colspan="6">No orders yet.</td></tr>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- QUICK ACTIONS -->
+<div class="dashboard-section">
+    <h3 style="margin-top:0"><?= uiIcon('plus') ?> Quick Actions</h3>
+    <div class="quick-actions">
+        <a class="action-btn" href="create_order.php"><?= uiIcon('plus') ?> New Order</a>
+        <a class="action-btn" href="manage_orders.php"><?= uiIcon('orders') ?> Manage Orders</a>
+        <a class="action-btn" href="reports.php"><?= uiIcon('chart') ?> Reports</a>
+        <a class="action-btn" href="price_list.php"><?= uiIcon('tag') ?> Pricing</a>
+        <a class="action-btn" href="notifications.php"><?= uiIcon('bell') ?> Notifications</a>
     </div>
 </div>
 

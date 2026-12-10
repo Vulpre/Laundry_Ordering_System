@@ -2,26 +2,57 @@
 /**
  * Database Connection & Utility Functions
  * InfinityFree – PRODUCTION READY
+ *
+ * Load order note: this file may be loaded before or after includes/constants.php.
+ * Both define esc(), so both are guarded with function_exists() to avoid a
+ * fatal "Cannot redeclare esc()" error.
  */
 
-// Start session if not already started (suppress errors for deployment)
-if (session_status() === PHP_SESSION_NONE) {
-    @session_start();
+// ============================================================================
+// SESSION BOOTSTRAP (identical settings on every page)
+// ============================================================================
+
+require_once __DIR__ . '/includes/session.php';
+
+// ============================================================================
+// DATABASE CONFIGURATION
+//
+// Resolution order: environment variable > includes/config.local.php > fail.
+// config.local.php is git-ignored and must return an associative array, e.g.
+//   return ['DB_HOST' => '...', 'DB_USER' => '...', 'DB_PASS' => '...', 'DB_NAME' => '...'];
+// ============================================================================
+
+$localConfig = __DIR__ . '/includes/config.local.php';
+$local = [];
+if (file_exists($localConfig)) {
+    $loaded = require $localConfig;
+    if (is_array($loaded)) {
+        $local = $loaded;
+    }
 }
 
-// ============================================================================
-// DATABASE CONFIGURATION (DEPLOYMENT FRIENDLY)
-// ============================================================================
-
-// Use environment variables if set, otherwise fallback to defaults
-define('DB_HOST', getenv('DB_HOST') ?: 'sql308.infinityfree.com');
-define('DB_USER', getenv('DB_USER') ?: 'if0_40678472');
-define('DB_PASS', getenv('DB_PASS') ?: 'rlKv94jqhMe1W');
-define('DB_NAME', getenv('DB_NAME') ?: 'if0_40678472_laundry_db');
-define('DB_CHARSET', getenv('DB_CHARSET') ?: 'utf8mb4');
+$dbHost = getenv('DB_HOST') ?: ($local['DB_HOST'] ?? '');
+$dbUser = getenv('DB_USER') ?: ($local['DB_USER'] ?? '');
+$dbPass = getenv('DB_PASS') !== false && getenv('DB_PASS') !== '' ? getenv('DB_PASS') : ($local['DB_PASS'] ?? '');
+$dbName = getenv('DB_NAME') ?: ($local['DB_NAME'] ?? '');
+$dbCharset = getenv('DB_CHARSET') ?: ($local['DB_CHARSET'] ?? 'utf8mb4');
 
 // Disable debug mode for production by default
 define('DB_DEBUG', getenv('DB_DEBUG') === 'true');
+
+if ($dbHost === '' || $dbUser === '' || $dbName === '') {
+    if (DB_DEBUG) {
+        die("❌ Database configuration missing. Create laundry_system/includes/config.local.php " .
+            "returning DB_HOST, DB_USER, DB_PASS and DB_NAME, or set them as environment variables.");
+    }
+    die("❌ Unable to connect to database.");
+}
+
+define('DB_HOST', $dbHost);
+define('DB_USER', $dbUser);
+define('DB_PASS', $dbPass);
+define('DB_NAME', $dbName);
+define('DB_CHARSET', $dbCharset);
 
 // ============================================================================
 // DATABASE CONNECTION
@@ -55,20 +86,19 @@ try {
 // HELPER FUNCTIONS
 // ============================================================================
 
-function esc($str) {
-    return htmlspecialchars($str ?? '', ENT_QUOTES | ENT_HTML5, 'UTF-8');
-}
+require_once __DIR__ . '/includes/db_helpers.php';
 
-function getDatabase() {
-    global $conn;
-    return $conn;
-}
+// ============================================================================
+// PASSWORD HELPERS (bcrypt/argon2, with legacy sha256 upgrade support)
+// ============================================================================
+
+require_once __DIR__ . '/includes/passwords.php';
 
 // Close DB on shutdown
 register_shutdown_function(function () {
     global $conn;
-    if ($conn) {
-        $conn->close();
+    if ($conn instanceof mysqli) {
+        @$conn->close();
     }
 });
 ?>

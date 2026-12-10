@@ -55,20 +55,9 @@ if (php_sapi_name() !== 'cli') {
 // ============================================================================
 
 /**
- * Initialize secure session
+ * Initialize secure session (shared bootstrap: cookie flags + session name)
  */
-if (session_status() === PHP_SESSION_NONE) {
-  // Secure session cookie settings
-  ini_set('session.cookie_httponly', 1);
-  ini_set('session.cookie_secure', isset($_SERVER['HTTPS']) ? 1 : 0);
-  ini_set('session.use_strict_mode', 1);
-  ini_set('session.cookie_samesite', 'Strict');
-  ini_set('session.gc_maxlifetime', SESSION_TIMEOUT);
-  ini_set('session.use_only_cookies', 1);
-  ini_set('session.name', 'LAUNDRY_SESSION');
-  
-  session_start();
-}
+require_once __DIR__ . '/session.php';
 
 // ============================================================================
 // SESSION TIMEOUT & HIJACKING PREVENTION

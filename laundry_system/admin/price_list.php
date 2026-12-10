@@ -1,6 +1,6 @@
 <?php
-session_start();
 require '../db_connect.php';
+require '../includes/security.php'; // CSRF helpers + session hardening
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
   header('Location: ../index.php');
@@ -12,6 +12,7 @@ $success = '';
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  verifyCsrfToken();
   $base_price = floatval($_POST['base_price']);
   $price_per_kg_excess = floatval($_POST['price_per_kg_excess']);
   $price_dry = floatval($_POST['price_dry']);
@@ -43,126 +44,36 @@ $current = $conn->query("SELECT * FROM price_list ORDER BY id DESC LIMIT 1")->fe
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08243c">
 <title>Manage Price List - Admin</title>
 <link rel="stylesheet" href="../css/admin-theme.css">
 <style>
-body {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  color: #1f2937;
-  min-height: 100vh;
-  padding: 20px;
-}
-.card {
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.15);
-  max-width: 700px;
-  margin: 50px auto;
-  padding: 35px 40px;
-  animation: fadeIn 0.5s ease;
-}
-.card h2 {
-  color: #1e40af;
-  text-align: center;
-  margin-bottom: 20px;
-  font-size: 28px;
-}
-label {
-  display: block;
-  margin-top: 15px;
-  font-weight: 600;
-  color: #374151;
-}
-input[type="number"] {
-  width: 100%;
-  padding: 12px;
-  border: 2px solid #e5e7eb;
-  border-radius: 8px;
-  margin-top: 6px;
-  background: #f9fafb;
-  transition: all 0.3s ease;
-  font-size: 15px;
-}
-input:focus {
-  border-color: #2563eb;
-  outline: none;
-  background: white;
-  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
-}
-button {
-  background: #2563eb;
-  color: white;
-  font-weight: 600;
-  padding: 12px 20px;
-  border: none;
-  border-radius: 8px;
-  margin-top: 25px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 10px rgba(37,99,235,0.3);
-  width: 100%;
-}
-button:hover {
-  background: #1e40af;
-  transform: translateY(-2px);
-}
-.success, .error {
-  padding: 14px 18px;
-  border-radius: 8px;
-  margin-bottom: 20px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.success {
-  background: #d1fae5;
-  color: #065f46;
-  border-left: 4px solid #10b981;
-}
-.error {
-  background: #fee2e2;
-  color: #991b1b;
-  border-left: 4px solid #ef4444;
-}
+.card { max-width: 720px; }
+.card h2 { justify-content: center; }
+
 .current-prices {
-  background: #f9fafb;
-  padding: 15px;
-  border-radius: 8px;
-  margin-top: 25px;
-  border: 2px solid #e5e7eb;
+  background: var(--surface-tint);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--sp-4);
+  margin-top: var(--sp-5);
 }
-.current-prices p {
-  margin: 8px 0;
-  font-weight: 600;
-  color: #374151;
-}
-.info-box {
-  background: #fef3c7;
-  border-left: 4px solid #f59e0b;
-  padding: 15px;
-  border-radius: 8px;
-  margin: 15px 0;
-  font-size: 14px;
-  color: #92400e;
-}
+.current-prices h3 { margin-top: 0; color: var(--navy-900); }
+.current-prices p { margin: 8px 0; font-weight: 600; color: var(--text); }
+
 .pricing-example {
-  background: #f0f9ff;
-  border-left: 4px solid #2563eb;
-  padding: 15px;
-  border-radius: 8px;
-  margin: 15px 0;
+  background: var(--info-bg);
+  border-left: 4px solid var(--aqua-dark);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: var(--sp-4);
+  margin: var(--sp-4) 0;
   font-size: 13px;
 }
-.pricing-example h4 {
-  margin: 0 0 10px 0;
-  color: #1e40af;
-}
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+.pricing-example h4 { margin: 0 0 10px 0; color: var(--navy-800); }
+
+.price-field { margin-top: var(--sp-4); }
+.price-field small { display: block; margin-top: 5px; }
 </style>
 </head>
 <body>
@@ -179,28 +90,37 @@ button:hover {
   </div>
 
   <form method="post">
-    <label>Base Price (₱) - Covers up to 6kg</label>
-    <input type="number" name="base_price" step="0.01" min="0" value="<?= htmlspecialchars($current['base_price'] ?? 180) ?>" required>
-    <small style="color: #6b7280; display: block; margin-top: 5px;">This is the flat rate for laundry up to 6kg</small>
+    <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
+    <div class="price-field">
+      <label for="base_price">Base Price (₱) - Covers up to 6kg</label>
+      <input type="number" id="base_price" name="base_price" step="0.01" min="0" value="<?= htmlspecialchars($current['base_price'] ?? 180) ?>" required>
+      <small>This is the flat rate for laundry up to 6kg</small>
+    </div>
 
-    <label>Excess Price Per Kg (₱) - Over 6kg</label>
-    <input type="number" name="price_per_kg_excess" step="0.01" min="0" value="<?= htmlspecialchars($current['price_per_kg_excess'] ?? 30) ?>" required>
-    <small style="color: #6b7280; display: block; margin-top: 5px;">Additional charge for each kg over the 6kg threshold</small>
+    <div class="price-field">
+      <label for="price_per_kg_excess">Excess Price Per Kg (₱) - Over 6kg</label>
+      <input type="number" id="price_per_kg_excess" name="price_per_kg_excess" step="0.01" min="0" value="<?= htmlspecialchars($current['price_per_kg_excess'] ?? 30) ?>" required>
+      <small>Additional charge for each kg over the 6kg threshold</small>
+    </div>
 
-    <label>Dry Service Price (₱)</label>
-    <input type="number" name="price_dry" step="0.01" min="0" value="<?= htmlspecialchars($current['price_dry'] ?? 50) ?>" required>
-    <small style="color: #6b7280; display: block; margin-top: 5px;">Additional charge for drying service</small>
+    <div class="price-field">
+      <label for="price_dry">Dry Service Price (₱)</label>
+      <input type="number" id="price_dry" name="price_dry" step="0.01" min="0" value="<?= htmlspecialchars($current['price_dry'] ?? 50) ?>" required>
+      <small>Additional charge for drying service</small>
+    </div>
 
-    <label>Iron Service Price (₱)</label>
-    <input type="number" name="price_iron" step="0.01" min="0" value="<?= htmlspecialchars($current['price_iron'] ?? 30) ?>" required>
-    <small style="color: #6b7280; display: block; margin-top: 5px;">Additional charge for ironing service</small>
+    <div class="price-field">
+      <label for="price_iron">Iron Service Price (₱)</label>
+      <input type="number" id="price_iron" name="price_iron" step="0.01" min="0" value="<?= htmlspecialchars($current['price_iron'] ?? 30) ?>" required>
+      <small>Additional charge for ironing service</small>
+    </div>
 
-    <button type="submit">💾 Update Prices</button>
+    <button type="submit" class="btn btn-block">💾 Update Prices</button>
   </form>
 
   <?php if ($current): ?>
   <div class="current-prices">
-    <h3 style="color:#1e40af;">📊 Current Prices</h3>
+    <h3>📊 Current Prices</h3>
     <p><strong>Base Price (up to 6kg):</strong> ₱<?= number_format($current['base_price'], 2) ?></p>
     <p><strong>Excess (per kg over 6kg):</strong> ₱<?= number_format($current['price_per_kg_excess'] ?? 30, 2) ?>/kg</p>
     <p><strong>Dry Service:</strong> ₱<?= number_format($current['price_dry'], 2) ?></p>

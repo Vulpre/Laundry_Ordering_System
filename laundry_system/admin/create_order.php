@@ -9,8 +9,11 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== ROLE_ADMIN) {
   exit;
 }
 
-if (!checkRateLimit('create_order', 10, 60)) {
-  die('Too many requests. Please wait a moment before creating another order.');
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    // Rate limit order creation (not page views)
+    if (!checkRateLimit('create_order', RATE_LIMIT_ORDER, RATE_LIMIT_WINDOW)) {
+        die('Too many requests. Please wait a moment before creating another order.');
+    }
 }
 
 $success = '';

@@ -1,6 +1,6 @@
 <?php
-session_start();
 require '../db_connect.php';
+require '../includes/security.php'; // CSRF helpers + session hardening
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
   header('Location: ../index.php');
@@ -12,6 +12,7 @@ $error = '';
 
 // Clear all completed orders history
 if (isset($_POST['clear_history'])) {
+  verifyCsrfToken();
   if ($conn->query("DELETE FROM orders WHERE status = 'Pickup'")) {
     $success = "✅ Order history cleared successfully!";
   } else {
@@ -21,9 +22,13 @@ if (isset($_POST['clear_history'])) {
 
 // Archive order (move to history - optional, for now just mark as archived)
 if (isset($_GET['archive'])) {
-  $order_id = intval($_GET['archive']);
-  if ($conn->query("UPDATE orders SET status = 'Archived' WHERE id = $order_id")) {
-    $success = "Order #$order_id archived successfully!";
+  if (!validateCsrfToken($_GET['token'] ?? '')) {
+    $error = "❌ Invalid security token. Please refresh and try again.";
+  } else {
+    $order_id = intval($_GET['archive']);
+    if ($conn->query("UPDATE orders SET status = 'Archived' WHERE id = $order_id")) {
+      $success = "Order #$order_id archived successfully!";
+    }
   }
 }
 
@@ -63,145 +68,23 @@ $stats = $conn->query("
 ")->fetch_assoc();
 ?>
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08243c">
 <title>Order History - Completed Orders</title>
 <link rel="stylesheet" href="../css/admin-theme.css">
 <style>
-.stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 15px;
-  margin: 20px 0;
-}
-.stat-card {
-  background: white;
-  padding: 20px;
-  border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-  text-align: center;
-  border-left: 4px solid #2563eb;
-}
-.stat-card.green { border-left-color: #10b981; }
-.stat-card.orange { border-left-color: #f59e0b; }
-.stat-card.purple { border-left-color: #8b5cf6; }
-.stat-value {
-  font-size: 28px;
-  font-weight: 700;
-  color: #1f2937;
-  margin: 10px 0;
-}
-.stat-label {
-  font-size: 13px;
-  color: #6b7280;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-.filter-bar {
-  background: white;
-  padding: 20px;
-  border-radius: 12px;
-  margin-bottom: 20px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-}
-.filter-bar form {
-  display: grid;
-  grid-template-columns: 1fr 1fr auto auto auto;
-  gap: 15px;
-  align-items: end;
-}
-.filter-bar label {
-  display: block;
-  font-weight: 600;
-  color: #374151;
-  margin-bottom: 8px;
-  font-size: 14px;
-}
-.filter-bar input[type="date"],
-.filter-bar input[type="month"] {
-  width: 100%;
-  padding: 12px;
-  border: 2px solid #e5e7eb;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
-  color: #1f2937;
-  background: #f9fafb;
-  transition: all 0.3s;
-}
-.filter-bar input[type="date"]:focus,
-.filter-bar input[type="month"]:focus {
-  border-color: #2563eb;
-  background: white;
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
-}
-.filter-bar button,
-.filter-bar a {
-  padding: 12px 20px;
-  border-radius: 8px;
-  border: none;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  transition: all 0.3s;
-  white-space: nowrap;
-}
+/* Statistics use .kpi-grid/.kpi-card and the filter form uses the shared
+   filter-bar styling from admin-theme.css — only the button row below is
+   page-specific. */
 .action-buttons {
   display: flex;
-  gap: 10px;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-}
-.btn {
-  padding: 10px 20px;
-  border-radius: 8px;
-  border: none;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  display: inline-flex;
   align-items: center;
-  gap: 8px;
-  transition: all 0.3s;
-}
-.btn-danger {
-  background: #ef4444;
-  color: white;
-}
-.btn-danger:hover {
-  background: #dc2626;
-  transform: translateY(-2px);
-}
-.btn-export {
-  background: #10b981;
-  color: white;
-}
-.btn-export:hover {
-  background: #059669;
-  transform: translateY(-2px);
-}
-.btn-print {
-  background: #f59e0b;
-  color: white;
-}
-.btn-print:hover {
-  background: #d97706;
-  transform: translateY(-2px);
-}
-
-@media (max-width: 900px) {
-  .filter-bar form {
-    grid-template-columns: 1fr;
-  }
-  .stats-grid {
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  }
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-5);
 }
 </style>
 </head>
@@ -210,7 +93,7 @@ $stats = $conn->query("
 
 <div class="card">
   <h2>📜 Order History - Completed Orders</h2>
-  <p style="color: #6b7280; margin-bottom: 20px;">View all completed and picked up orders</p>
+  <p class="muted" style="margin-bottom: var(--sp-5);">View all completed and picked up orders</p>
 
   <?php if ($success): ?>
     <div class="success"><?= htmlspecialchars($success) ?></div>
@@ -220,28 +103,27 @@ $stats = $conn->query("
   <?php endif; ?>
 
   <!-- Statistics -->
-  <div class="stats-grid">
-    <div class="stat-card">
-      <div class="stat-label">Total Completed</div>
-      <div class="stat-value"><?= number_format($stats['total_orders']) ?></div>
+  <div class="kpi-grid stagger">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Completed</div>
+      <div class="kpi-value"><?= number_format($stats['total_orders']) ?></div>
     </div>
-    <div class="stat-card green">
-      <div class="stat-label">Total Revenue</div>
-      <div class="stat-value">₱<?= number_format($stats['total_revenue'], 2) ?></div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Revenue</div>
+      <div class="kpi-value">₱<?= number_format($stats['total_revenue'], 2) ?></div>
     </div>
-    <div class="stat-card orange">
-      <div class="stat-label">Avg Order Value</div>
-      <div class="stat-value">₱<?= number_format($stats['avg_order_value'], 2) ?></div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Order Value</div>
+      <div class="kpi-value">₱<?= number_format($stats['avg_order_value'], 2) ?></div>
     </div>
-    <div class="stat-card purple">
-      <div class="stat-label">Paid Orders</div>
-      <div class="stat-value"><?= $stats['paid_count'] ?> / <?= $stats['total_orders'] ?></div>
+    <div class="kpi-card">
+      <div class="kpi-label">Paid Orders</div>
+      <div class="kpi-value"><?= $stats['paid_count'] ?> / <?= $stats['total_orders'] ?></div>
     </div>
   </div>
 
   <!-- Filter Bar -->
-  <div class="filter-bar">
-    <form method="get">
+  <form method="get">
       <div>
         <label>Filter by Date</label>
         <input type="date" name="filter_date" value="<?= htmlspecialchars($filterDate) ?>">
@@ -250,44 +132,44 @@ $stats = $conn->query("
         <label>Filter by Month</label>
         <input type="month" name="filter_month" value="<?= htmlspecialchars($filterMonth) ?>">
       </div>
-      <button type="submit" style="background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer;">🔍 Filter</button>
-      <a href="order_history.php" style="background: #6b7280; color: white; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">Reset</a>
-      <a href="export_csv.php?start=<?= $filterMonth ?: date('Y-m-01') ?>&end=<?= $filterDate ?: date('Y-m-d') ?>" class="btn btn-export">📥 Export CSV</a>
-    </form>
-  </div>
+      <button type="submit" class="btn">🔍 Filter</button>
+      <a href="order_history.php" class="btn btn-neutral">Reset</a>
+      <a href="export_csv.php?start=<?= $filterMonth ?: date('Y-m-01') ?>&end=<?= $filterDate ?: date('Y-m-d') ?>" class="btn btn-success">📥 Export CSV</a>
+  </form>
 
   <!-- Action Buttons -->
   <div class="action-buttons">
-    <button onclick="window.print()" class="btn btn-print">🖨️ Print History</button>
+    <button onclick="window.print()" class="btn btn-warning">🖨️ Print History</button>
     <form method="post" onsubmit="return confirm('⚠️ This will permanently delete all completed orders from history. Are you sure?');" style="display: inline;">
+      <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
       <button type="submit" name="clear_history" class="btn btn-danger">🗑️ Clear All History</button>
     </form>
   </div>
 
   <!-- Order History Table -->
-  <div style="background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.08);">
+  <div class="table-wrap">
     <table class="table">
       <thead>
         <tr>
-          <th>Order #</th>
-          <th>Customer</th>
-          <th>Services</th>
-          <th>Mode</th>
-          <th>Payment Method</th>
-          <th>Total</th>
-          <th>Payment Status</th>
-          <th>Order Date</th>
-          <th>Actions</th>
+          <th scope="col">Order #</th>
+          <th scope="col">Customer</th>
+          <th scope="col">Services</th>
+          <th scope="col">Mode</th>
+          <th scope="col">Payment Method</th>
+          <th scope="col">Total</th>
+          <th scope="col">Payment Status</th>
+          <th scope="col">Order Date</th>
+          <th scope="col">Actions</th>
         </tr>
       </thead>
       <tbody>
         <?php if ($history->num_rows > 0): ?>
           <?php while ($o = $history->fetch_assoc()): ?>
-          <tr>
+          <tr class="hover-lift">
             <td><strong>#<?= htmlspecialchars($o['id']) ?></strong></td>
             <td>
               <?= htmlspecialchars($o['customer']) ?><br>
-              <small style="color: #6b7280;"><?= htmlspecialchars($o['email'] ?? '') ?></small>
+              <small><?= htmlspecialchars($o['email'] ?? '') ?></small>
             </td>
             <td><?= htmlspecialchars($o['options']) ?></td>
             <td><?= htmlspecialchars($o['service_mode']) ?></td>
@@ -300,8 +182,8 @@ $stats = $conn->query("
             </td>
             <td><?= date('M d, Y h:i A', strtotime($o['created_at'])) ?></td>
             <td>
-              <a href="print_receipt.php?id=<?= $o['id'] ?>" target="_blank" 
-                style="color: #2563eb; text-decoration: none; font-weight: 600;" 
+              <a href="print_receipt.php?id=<?= $o['id'] ?>" target="_blank"
+                class="btn btn-ghost btn-sm"
                 title="Print Receipt">
                 🖨️
               </a>
@@ -310,7 +192,7 @@ $stats = $conn->query("
           <?php endwhile; ?>
         <?php else: ?>
           <tr>
-            <td colspan="9" style="text-align: center; padding: 40px; color: #6b7280;">
+            <td colspan="9" style="text-align: center; padding: 40px; color: var(--text-muted); font-style: normal;">
               <div style="font-size: 48px; margin-bottom: 15px;">📭</div>
               <strong>No completed orders yet</strong>
               <p style="margin: 10px 0 0 0; font-size: 14px;">Completed orders will appear here</p>
@@ -322,11 +204,11 @@ $stats = $conn->query("
   </div>
 
   <?php if ($history->num_rows > 0): ?>
-  <div style="margin-top: 20px; padding: 15px; background: #f9fafb; border-radius: 8px; text-align: center;">
-    <p style="color: #6b7280; margin: 0;">
+  <div style="margin-top: 20px; padding: 15px; background: var(--surface-tint); border-radius: var(--radius-sm); text-align: center;">
+    <p class="muted" style="margin: 0;">
       Showing <strong><?= $history->num_rows ?></strong> completed order(s)
       <?php if ($filterDate || $filterMonth): ?>
-        | <a href="order_history.php" style="color: #2563eb; text-decoration: underline;">View all</a>
+        | <a href="order_history.php">View all</a>
       <?php endif; ?>
     </p>
   </div>

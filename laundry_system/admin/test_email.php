@@ -1,12 +1,17 @@
 <?php
-session_start();
 require '../db_connect.php';
+require '../includes/security.php'; // CSRF helpers + session hardening
 require '../includes/notification_helper.php';
 
 header('Content-Type: application/json');
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
   echo json_encode(['success' => false, 'message' => 'Unauthorized']);
+  exit;
+}
+
+if (!validateCsrfToken($_GET['token'] ?? '')) {
+  echo json_encode(['success' => false, 'message' => 'Security token invalid. Refresh the page and try again.']);
   exit;
 }
 

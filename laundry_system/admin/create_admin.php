@@ -1,6 +1,6 @@
 <?php
-session_start();
 require '../db_connect.php';
+require '../includes/security.php'; // CSRF helpers + session hardening
 
 // Restrict access to admins only
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -19,6 +19,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // Validation
     if (!$name || !$email || !$pass) {
         $err = 'Please fill all fields.';
+    } elseif (!validateCsrfToken()) {
+        $err = 'Your session expired. Please refresh the page and try again.';
     } elseif (strlen($name) < 2 || strlen($name) > 100) {
         $err = 'Name must be between 2 and 100 characters.';
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -32,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (!preg_match('/[0-9]/', $pass)) {
         $err = 'Password must include at least one number.';
     } else {
-        $hash = hash('sha256', $pass);
+        $hash = hashPassword($pass);
 
         // Check for existing email
         $check = $conn->prepare('SELECT id FROM users WHERE email=?');
@@ -60,27 +62,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 ?>
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08243c">
 <title>Create Admin Account</title>
 <link rel="stylesheet" href="../css/admin-theme.css">
 <style>
+/* Narrow form card — buttons and alerts are styled by the design system. */
 .card {
   max-width: 600px;
-  margin: 40px auto;
-}
-
-button {
-  background: var(--primary);
-}
-
-button:hover {
-  background: var(--primary-dark);
+  margin: var(--sp-7) auto;
 }
 
 .success, .error {
-  margin-top: 15px;
+  margin-top: var(--sp-4);
 }
 </style>
 </head>
@@ -95,6 +92,7 @@ button:hover {
   <?php if($success): ?><div class="success"><?= htmlspecialchars($success) ?></div><?php endif; ?>
 
   <form method="post">
+    <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
     <label>Full Name</label>
     <input type="text" name="name" placeholder="Enter full name" required autocomplete="off">
 

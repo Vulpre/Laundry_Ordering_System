@@ -1,6 +1,6 @@
 <?php
-session_start();
 require '../db_connect.php';
+require_once __DIR__ . '/../includes/constants.php'; // orderStatusBadge()/labels (idempotent)
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
   header('Location: ../index.php');
@@ -70,10 +70,13 @@ $paymentMethods = $conn->query("
 ");
 ?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08243c">
 <title><?= $title ?></title>
+<link rel="stylesheet" href="../css/design-system.css">
 <style>
 @media print {
   .no-print { display: none !important; }
@@ -82,37 +85,37 @@ $paymentMethods = $conn->query("
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; background: #f5f5f5; }
-.report-container { max-width: 1000px; margin: 0 auto; background: white; padding: 40px; box-shadow: 0 0 20px rgba(0,0,0,0.1); }
-.report-header { text-align: center; border-bottom: 3px solid #2563eb; padding-bottom: 20px; margin-bottom: 30px; }
-.report-header h1 { font-size: 28px; color: #1f2937; margin-bottom: 10px; }
-.report-header .subtitle { font-size: 18px; color: #6b7280; font-weight: 600; }
-.report-header .meta { font-size: 12px; color: #9ca3af; margin-top: 10px; }
+body { font-family: 'Segoe UI', Arial, sans-serif; padding: 40px; background: var(--bg); }
+.report-container { max-width: 1000px; margin: 0 auto; background: var(--surface); padding: 40px; box-shadow: var(--shadow-lg); }
+.report-header { text-align: center; border-bottom: 3px solid var(--aqua); padding-bottom: 20px; margin-bottom: 30px; }
+.report-header h1 { font-size: 28px; color: var(--navy-900); margin-bottom: 10px; }
+.report-header .subtitle { font-size: 18px; color: var(--text-muted); font-weight: 600; }
+.report-header .meta { font-size: 12px; color: var(--text-faint); margin-top: 10px; }
 .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin: 30px 0; }
-.summary-box { background: #f9fafb; border-left: 4px solid #2563eb; padding: 20px; border-radius: 8px; }
-.summary-box.revenue { border-left-color: #10b981; }
-.summary-box.orders { border-left-color: #f59e0b; }
-.summary-box.unpaid { border-left-color: #ef4444; }
-.summary-label { font-size: 12px; color: #6b7280; text-transform: uppercase; font-weight: 600; margin-bottom: 8px; }
-.summary-value { font-size: 28px; font-weight: 700; color: #1f2937; }
+.summary-box { background: var(--surface-tint); border-left: 4px solid var(--aqua); padding: 20px; border-radius: var(--radius-sm); }
+.summary-box.revenue { border-left-color: var(--success-fg); }
+.summary-box.orders { border-left-color: var(--warning-fg); }
+.summary-box.unpaid { border-left-color: var(--danger-fg); }
+.summary-label { font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600; margin-bottom: 8px; }
+.summary-value { font-size: 28px; font-weight: 700; color: var(--navy-900); }
 .report-section { margin: 30px 0; }
-.section-title { font-size: 18px; font-weight: 700; color: #1f2937; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid #e5e7eb; }
+.section-title { display: block; font-size: 18px; font-weight: 700; color: var(--navy-900); margin-bottom: 15px; padding-bottom: 10px; border-bottom: 2px solid var(--line); }
 table { width: 100%; border-collapse: collapse; margin: 15px 0; }
-th { background: #1f2937; color: white; padding: 12px; text-align: left; font-size: 13px; text-transform: uppercase; }
-td { padding: 10px 12px; border-bottom: 1px solid #e5e7eb; font-size: 13px; }
-tr:hover { background: #f9fafb; }
-.status-badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; }
-.status-pending { background: #fef3c7; color: #92400e; }
-.status-progress { background: #dbeafe; color: #1e40af; }
-.status-ready { background: #d1fae5; color: #065f46; }
-.status-pickup { background: #e5e7eb; color: #374151; }
-.report-footer { margin-top: 50px; padding-top: 20px; border-top: 2px solid #e5e7eb; text-align: center; color: #6b7280; font-size: 12px; }
-.print-controls { position: fixed; top: 20px; right: 20px; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); z-index: 1000; }
-.print-btn { background: #2563eb; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; margin: 5px 0; display: block; width: 100%; }
-.print-btn:hover { background: #1e40af; }
-.print-btn.secondary { background: #6b7280; }
-.chart-bar { height: 30px; background: #e5e7eb; border-radius: 4px; overflow: hidden; margin: 10px 0; }
-.chart-fill { height: 100%; background: linear-gradient(90deg, #2563eb, #3b82f6); display: flex; align-items: center; padding: 0 10px; color: white; font-size: 12px; font-weight: 600; }
+th { background: var(--navy-900); color: white; padding: 12px; text-align: left; font-size: 13px; text-transform: uppercase; }
+td { padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
+tr:hover { background: var(--aqua-soft); }
+.status-badge { padding: 4px 10px; border-radius: var(--radius-pill); font-size: 11px; font-weight: 600; }
+.status-pending { background: var(--st-received-bg); color: var(--st-received-fg); }
+.status-progress { background: var(--st-washing-bg); color: var(--st-washing-fg); }
+.status-ready { background: var(--st-ready-bg); color: var(--st-ready-fg); }
+.status-pickup { background: var(--st-picked-bg); color: var(--st-picked-fg); }
+.report-footer { margin-top: 50px; padding-top: 20px; border-top: 2px solid var(--line); text-align: center; color: var(--text-muted); font-size: 12px; }
+.print-controls { position: fixed; top: 20px; right: 20px; background: var(--surface); padding: 15px; border-radius: var(--radius); box-shadow: var(--shadow-lg); z-index: 1000; }
+.print-btn { background: var(--navy-700); color: white; border: none; padding: 10px 20px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; margin: 5px 0; display: block; width: 100%; }
+.print-btn:hover { background: var(--navy-800); }
+.print-btn.secondary { background: var(--text-muted); }
+.chart-bar { height: 30px; background: var(--line); border-radius: var(--radius-sm); overflow: hidden; margin: 10px 0; }
+.chart-fill { height: 100%; background: linear-gradient(90deg, var(--aqua), var(--navy-700)); display: flex; align-items: center; padding: 0 10px; color: white; font-size: 12px; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -160,22 +163,22 @@ tr:hover { background: #f9fafb; }
     <table>
       <tr><th>Status</th><th>Count</th><th>Percentage</th></tr>
       <tr>
-        <td><span class="status-badge status-pending">Pending</span></td>
+        <td><?= orderStatusBadge('Pending') ?></td>
         <td><?= $summary['pending_count'] ?></td>
         <td><?= $summary['total_orders'] > 0 ? number_format(($summary['pending_count'] / $summary['total_orders']) * 100, 1) : 0 ?>%</td>
       </tr>
       <tr>
-        <td><span class="status-badge status-progress">In Progress</span></td>
+        <td><?= orderStatusBadge('In Progress') ?></td>
         <td><?= $summary['progress_count'] ?></td>
         <td><?= $summary['total_orders'] > 0 ? number_format(($summary['progress_count'] / $summary['total_orders']) * 100, 1) : 0 ?>%</td>
       </tr>
       <tr>
-        <td><span class="status-badge status-ready">Ready</span></td>
+        <td><?= orderStatusBadge('Ready') ?></td>
         <td><?= $summary['ready_count'] ?></td>
         <td><?= $summary['total_orders'] > 0 ? number_format(($summary['ready_count'] / $summary['total_orders']) * 100, 1) : 0 ?>%</td>
       </tr>
       <tr>
-        <td><span class="status-badge status-pickup">Completed</span></td>
+        <td><?= orderStatusBadge('Pickup') ?></td>
         <td><?= $summary['completed_count'] ?></td>
         <td><?= $summary['total_orders'] > 0 ? number_format(($summary['completed_count'] / $summary['total_orders']) * 100, 1) : 0 ?>%</td>
       </tr>
@@ -229,7 +232,7 @@ tr:hover { background: #f9fafb; }
         <td><?= htmlspecialchars($order['customer']) ?></td>
         <td><?= htmlspecialchars($order['options']) ?></td>
         <td><strong>₱<?= number_format($order['total_cost'], 2) ?></strong></td>
-        <td><span class="status-badge status-<?= strtolower(str_replace(' ', '', $order['status'])) ?>"><?= $order['status'] ?></span></td>
+        <td><?= orderStatusBadge($order['status']) ?></td>
         <td><?= $order['payment_status'] ?></td>
         <td><?= date('M d, Y', strtotime($order['created_at'])) ?></td>
       </tr>

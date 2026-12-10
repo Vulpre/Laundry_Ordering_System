@@ -1,7 +1,14 @@
 <?php
 // This is a widget that can be included in dashboard or other pages
-session_start();
 require '../db_connect.php';
+
+// When requested directly (not included), only admins may view these stats.
+if (basename($_SERVER['PHP_SELF'] ?? '') === 'quick_stats.php') {
+    if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
+        header('Location: ../index.php');
+        exit;
+    }
+}
 
 $today = date('Y-m-d');
 
@@ -33,42 +40,40 @@ $recentActivity = $conn->query("
 ");
 ?>
 
-<div style="background: white; padding: 20px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin: 20px 0;">
-  <h3 style="color: #1f2937; margin-bottom: 15px; font-size: 18px;">⚡ Quick Stats</h3>
-  
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px;">
-    <div style="background: #f0f9ff; padding: 15px; border-radius: 8px; border-left: 4px solid #2563eb;">
-      <div style="font-size: 24px; font-weight: 700; color: #2563eb;"><?= $todayStats['total'] ?></div>
-      <div style="font-size: 12px; color: #6b7280; margin-top: 5px;">Today's Orders</div>
+<div class="dashboard-section">
+  <h3>⚡ Quick Stats</h3>
+
+  <div class="kpi-grid stagger">
+    <div class="kpi-card">
+      <div class="kpi-label">Today's Orders</div>
+      <div class="kpi-value"><?= $todayStats['total'] ?></div>
     </div>
-    
-    <div style="background: #f0fdf4; padding: 15px; border-radius: 8px; border-left: 4px solid #10b981;">
-      <div style="font-size: 24px; font-weight: 700; color: #10b981;">₱<?= number_format($todayStats['revenue'], 0) ?></div>
-      <div style="font-size: 12px; color: #6b7280; margin-top: 5px;">Today's Revenue</div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Today's Revenue</div>
+      <div class="kpi-value">₱<?= number_format($todayStats['revenue'], 0) ?></div>
     </div>
-    
-    <div style="background: #fef3c7; padding: 15px; border-radius: 8px; border-left: 4px solid #f59e0b;">
-      <div style="font-size: 24px; font-weight: 700; color: #f59e0b;"><?= $todayStats['pending'] ?></div>
-      <div style="font-size: 12px; color: #6b7280; margin-top: 5px;">Pending Orders</div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Pending Orders</div>
+      <div class="kpi-value"><?= $todayStats['pending'] ?></div>
     </div>
-    
-    <div style="background: #fef2f2; padding: 15px; border-radius: 8px; border-left: 4px solid #ef4444;">
-      <div style="font-size: 24px; font-weight: 700; color: #ef4444;">₱<?= number_format($pendingPayments['amount'], 0) ?></div>
-      <div style="font-size: 12px; color: #6b7280; margin-top: 5px;">Unpaid (<?= $pendingPayments['count'] ?>)</div>
+
+    <div class="kpi-card">
+      <div class="kpi-label">Unpaid (<?= $pendingPayments['count'] ?>)</div>
+      <div class="kpi-value">₱<?= number_format($pendingPayments['amount'], 0) ?></div>
     </div>
   </div>
 
-  <h4 style="color: #374151; font-size: 14px; margin: 15px 0 10px 0;">Recent Activity</h4>
+  <h4 style="font-size: 14px; margin: 15px 0 10px 0; color: var(--text);">Recent Activity</h4>
   <div style="max-height: 200px; overflow-y: auto;">
     <?php while ($activity = $recentActivity->fetch_assoc()): ?>
-    <div style="padding: 10px; background: #f9fafb; border-radius: 6px; margin: 5px 0; display: flex; justify-content: space-between; align-items: center;">
+    <div class="panel hover-lift" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; padding: 10px 12px;">
       <div>
-        <strong style="color: #1f2937;">#<?= $activity['id'] ?></strong> - <?= htmlspecialchars($activity['name']) ?>
-        <span style="font-size: 11px; color: #6b7280; margin-left: 10px;"><?= date('g:i A', strtotime($activity['created_at'])) ?></span>
+        <strong>#<?= $activity['id'] ?></strong> - <?= htmlspecialchars($activity['name']) ?>
+        <span style="font-size: 11px; color: var(--text-muted); margin-left: 10px;"><?= date('g:i A', strtotime($activity['created_at'])) ?></span>
       </div>
-      <span style="font-size: 11px; padding: 4px 8px; background: #dbeafe; color: #1e40af; border-radius: 12px; font-weight: 600;">
-        <?= $activity['status'] ?>
-      </span>
+      <?= orderStatusBadge($activity['status']) ?>
     </div>
     <?php endwhile; ?>
   </div>

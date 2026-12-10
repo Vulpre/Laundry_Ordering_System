@@ -7,10 +7,8 @@
  * @package LaundryManagementSystem
  */
 
-// Start session if not already started
-if (session_status() === PHP_SESSION_NONE) {
-  session_start();
-}
+// Start session if not already started (shared bootstrap: cookie flags + session name)
+require_once __DIR__ . '/includes/session.php';
 
 // ============================================================================
 // LOG LOGOUT ACTIVITY

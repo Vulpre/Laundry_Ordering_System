@@ -1,5 +1,4 @@
 <?php
-session_start();
 require '../db_connect.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -52,9 +51,9 @@ header('Expires: 0');
 <style>
 table { border-collapse: collapse; width: 100%; }
 th, td { border: 1px solid black; padding: 8px; text-align: left; }
-th { background-color: #2563eb; color: white; font-weight: bold; }
-.summary { background-color: #f3f4f6; font-weight: bold; }
-.header { background-color: #2563eb; color: white; font-size: 18px; font-weight: bold; text-align: center; padding: 15px; }
+th { background-color: #08243c; color: white; font-weight: bold; }
+.summary { background-color: #f7f9fb; font-weight: bold; }
+.header { background-color: #08243c; color: white; font-size: 18px; font-weight: bold; text-align: center; padding: 15px; }
 </style>
 </head>
 <body>
@@ -120,7 +119,7 @@ th { background-color: #2563eb; color: white; font-weight: bold; }
 </table>
 
 <br><br>
-<p style="text-align: center; color: #666; font-size: 12px;">
+<p style="text-align: center; color: #5b6b7c; font-size: 12px;">
   © <?= date('Y') ?> Laundry Management System. All rights reserved.<br>
   This is a computer-generated document. No signature required.
 </p>

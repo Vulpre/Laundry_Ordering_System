@@ -1,0 +1,471 @@
+/* =============================================================================
+   PUBLIC LANDING PAGE
+   css/design-system.css is linked separately in landing.php; this file only
+   adds the marketing sections (hero, services, steps, hours, footer).
+   ========================================================================== */
+
+body.landing {
+  background: var(--bg);
+  padding: 0;
+}
+
+.lp-container {
+  width: 100%;
+  max-width: var(--max-width);
+  margin-inline: auto;
+  padding-inline: var(--sp-4);
+}
+
+/* --- Navigation ----------------------------------------------------------- */
+.lp-nav {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+}
+.lp-nav .nav-links { row-gap: 8px; }
+.lp-nav-cta { margin-left: 6px; }
+
+/* --- Hero ----------------------------------------------------------------- */
+.lp-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(900px 460px at 8% -10%, rgba(6, 182, 212, 0.22), transparent 60%),
+    radial-gradient(760px 420px at 100% 0%, rgba(13, 148, 136, 0.18), transparent 55%),
+    linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
+  border-bottom: 1px solid var(--line);
+  padding: clamp(48px, 8vw, 96px) 0 clamp(40px, 6vw, 72px);
+}
+
+.lp-hero-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 880px;
+  margin-inline: auto;
+  padding-inline: var(--sp-4);
+  text-align: center;
+}
+
+.lp-eyebrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--aqua-dark);
+  margin-bottom: var(--sp-4);
+}
+
+.lp-hero h1 {
+  font-size: clamp(2.2rem, 1.4rem + 3.6vw, 4rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  margin-bottom: var(--sp-4);
+  color: var(--navy-900);
+}
+
+.lp-accent-text {
+  color: var(--aqua-dark);
+  position: relative;
+  display: inline-block;
+}
+.lp-accent-text::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0.08em;
+  height: 0.14em;
+  background: rgba(6, 182, 212, 0.35);
+  border-radius: 4px;
+}
+
+.lp-hero-lead {
+  font-size: clamp(1rem, 0.95rem + 0.4vw, 1.2rem);
+  color: var(--text-muted);
+  max-width: 640px;
+  margin: 0 auto var(--sp-5);
+}
+
+.lp-hero-actions {
+  display: flex;
+  gap: var(--sp-3);
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+
+.lp-hero-note { font-size: 14px; color: var(--text-muted); margin-bottom: var(--sp-5); }
+
+.lp-hero-points {
+  display: flex;
+  gap: var(--sp-3) var(--sp-5);
+  justify-content: center;
+  flex-wrap: wrap;
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-5) 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy-800);
+}
+.lp-hero-points li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  padding: 8px 16px;
+  box-shadow: var(--shadow-sm);
+}
+
+/* --- "Open now" pill (status cue: dot + text, not colour alone) ----------- */
+.lp-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--st-received-bg);
+  color: var(--st-received-fg);
+  border: 1px solid #f3ddbe;
+  border-radius: var(--radius-pill);
+  padding: 5px 13px;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+.lp-open.is-open { background: var(--st-ready-bg); color: var(--st-ready-fg); border-color: #bfe8d5; }
+.lp-open-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 3px rgba(146, 64, 14, 0.15);
+}
+.lp-open.is-open .lp-open-dot { box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.18); }
+
+/* --- Gentle bubbles (hero + final call-to-action band) ------------------- */
+.bubbles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+.bubbles span {
+  position: absolute;
+  bottom: -40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.95), rgba(6, 182, 212, 0.35));
+  border: 1px solid rgba(6, 182, 212, 0.35);
+  opacity: 0;
+  animation: ds-bubble-rise 18s linear infinite;
+}
+.bubbles span:nth-child(1) { left: 5%;  width: 18px; height: 18px; animation-delay: 0s;    animation-duration: 17s; }
+.bubbles span:nth-child(2) { left: 19%; width: 11px; height: 11px; animation-delay: 3s;    animation-duration: 20s; }
+.bubbles span:nth-child(3) { left: 37%; width: 15px; height: 15px; animation-delay: 6.5s;  animation-duration: 19s; }
+.bubbles span:nth-child(4) { left: 58%; width: 10px; height: 10px; animation-delay: 9s;    animation-duration: 22s; }
+.bubbles span:nth-child(5) { left: 76%; width: 17px; height: 17px; animation-delay: 12s;   animation-duration: 18s; }
+.bubbles span:nth-child(6) { left: 91%; width: 12px; height: 12px; animation-delay: 14.5s; animation-duration: 21s; }
+
+/* One soft water ripple on the primary call to action */
+.lp-ripple { position: relative; overflow: visible; }
+.lp-ripple::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+  border: 2px solid rgba(6, 182, 212, 0.55);
+  animation: ds-ripple 2.4s var(--ease) 0.8s 1 forwards;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* --- Sections ------------------------------------------------------------- */
+.lp-section { padding: clamp(48px, 7vw, 84px) 0; }
+.lp-section-alt {
+  background: linear-gradient(180deg, var(--bg-alt) 0%, var(--bg) 100%);
+  border-block: 1px solid var(--line);
+}
+
+.lp-section-head {
+  max-width: 720px;
+  margin: 0 auto var(--sp-6);
+  text-align: center;
+}
+.lp-kicker {
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--aqua-dark);
+  margin-bottom: var(--sp-2);
+}
+.lp-section-lead { color: var(--text-muted); font-size: 16px; margin: 0; }
+
+/* --- Services grid -------------------------------------------------------- */
+.lp-grid {
+  display: grid;
+  gap: var(--sp-4);
+}
+.lp-grid-services { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.lp-grid-two { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+
+.lp-service {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.lp-service-top { display: flex; align-items: center; gap: 10px; }
+.lp-service-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px; height: 38px;
+  flex: 0 0 38px;
+  border-radius: 10px;
+  background: var(--aqua-soft);
+  border: 1px solid #bfeaf3;
+  font-size: 18px;
+}
+.lp-service-icon .ui-icon { width: 21px; height: 21px; }
+.lp-hero-points .ui-icon, .lp-contact .ui-icon { color: var(--aqua-dark); }
+.lp-contact .ui-icon { margin-top: 2px; }
+.lp-service h3 { margin: 0; font-size: 16px; color: var(--navy-900); }
+.lp-service-desc { font-size: 13.5px; color: var(--text-muted); margin: 0; }
+.lp-service-price {
+  margin: auto 0 0;
+  padding-top: 10px;
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--navy-900);
+  letter-spacing: -0.02em;
+}
+.lp-service-unit { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+
+.lp-note {
+  margin-top: var(--sp-6);
+  background: var(--aqua-soft);
+  border: 1px solid #bfeaf3;
+  border-left: 5px solid var(--aqua-dark);
+  border-radius: var(--radius);
+  padding: clamp(18px, 3vw, 26px);
+}
+.lp-note h3 { margin-top: 0; color: var(--navy-900); }
+.lp-note p:last-child { margin-bottom: 0; }
+
+/* --- How it works --------------------------------------------------------- */
+.lp-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--sp-4);
+  counter-reset: step;
+}
+.lp-step {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 24px 20px 20px;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.lp-step:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
+.lp-step-num {
+  position: absolute;
+  top: -14px;
+  left: 20px;
+  width: 30px; height: 30px;
+  border-radius: 50%;
+  background: var(--navy-800);
+  color: #fff;
+  font-weight: 800;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid var(--bg);
+}
+.lp-step h3 { margin: 12px 0 6px; font-size: 17px; }
+.lp-step p { margin: 0; font-size: 14px; color: var(--text-muted); }
+
+/* --- Call-to-action band -------------------------------------------------- */
+.lp-cta-band {
+  position: relative;
+  margin-top: var(--sp-6);
+  background: linear-gradient(135deg, var(--navy-900), var(--navy-700));
+  color: #fff;
+  border-radius: var(--radius-lg);
+  border-top: 4px solid var(--aqua);
+  padding: clamp(22px, 4vw, 34px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+  box-shadow: var(--shadow);
+}
+.lp-cta-band h3 { color: #fff; margin: 0 0 6px; font-size: 22px; }
+.lp-cta-band p { margin: 0; color: rgba(255, 255, 255, 0.85); }
+
+/* --- Hours & contact cards ------------------------------------------------ */
+.lp-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: clamp(20px, 3vw, 28px);
+  box-shadow: var(--shadow-sm);
+}
+.lp-card h3 { margin-top: 0; color: var(--navy-900); }
+
+.lp-hours { width: 100%; border-collapse: collapse; margin-bottom: var(--sp-4); }
+.lp-hours th, .lp-hours td {
+  padding: 12px 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14.5px;
+  text-align: left;
+}
+.lp-hours tr:last-child th, .lp-hours tr:last-child td { border-bottom: none; }
+.lp-hours th { color: var(--navy-900); font-weight: 700; }
+.lp-hours td { color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+
+.lp-open-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: var(--sp-3);
+}
+
+.lp-contact { list-style: none; margin: 0 0 var(--sp-3); padding: 0; }
+.lp-contact li {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14.5px;
+  color: var(--text-muted);
+}
+.lp-contact li:last-child { border-bottom: none; }
+.lp-contact li > span:first-child { font-size: 17px; line-height: 1.4; }
+.lp-contact strong { display: block; color: var(--navy-900); font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; }
+.lp-contact a { color: var(--navy-700); }
+
+/* --- Final call to action -------------------------------------------------- */
+.lp-final-cta {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(700px 340px at 20% 120%, rgba(6, 182, 212, 0.25), transparent 60%),
+    linear-gradient(135deg, var(--navy-900) 0%, var(--navy-700) 100%);
+  color: #fff;
+  padding: clamp(48px, 7vw, 80px) 0;
+  text-align: center;
+}
+.lp-final-inner { position: relative; z-index: 2; }
+.lp-final-cta h2 { color: #fff; margin-bottom: var(--sp-3); }
+.lp-final-cta p { color: rgba(255, 255, 255, 0.85); font-size: 16px; }
+.lp-final-cta .btn-ghost {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.45);
+  color: #fff;
+}
+.lp-final-cta .btn-ghost:hover { background: rgba(255, 255, 255, 0.2); color: #fff; border-color: #fff; }
+
+/* --- Footer --------------------------------------------------------------- */
+.lp-footer {
+  background: var(--navy-900);
+  color: #cfdde9;
+  padding: clamp(36px, 5vw, 56px) 0 var(--sp-5);
+  border-top: 4px solid var(--aqua);
+}
+.lp-footer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--sp-5);
+  align-items: start;
+}
+.lp-footer h3 {
+  color: #fff;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  margin-bottom: var(--sp-3);
+}
+.lp-footer .muted { color: #9fb4c6; font-size: 14px; }
+.lp-footer-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff;
+  font-weight: 800;
+  font-size: 17px;
+  text-decoration: none;
+  margin-bottom: var(--sp-3);
+}
+.lp-footer a { color: #dbe9f5; font-weight: 500; text-decoration: none; }
+.lp-footer a:hover { color: var(--aqua); text-decoration: underline; }
+.lp-footer a:focus-visible { outline: 3px solid var(--aqua); outline-offset: 2px; }
+
+.lp-footer-links { list-style: none; margin: 0; padding: 0; }
+.lp-footer-links li { margin-bottom: 9px; font-size: 14.5px; }
+
+.lp-footer-bottom {
+  margin-top: var(--sp-6);
+  padding-top: var(--sp-4);
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+  font-size: 13.5px;
+}
+.lp-footer-bottom p { margin: 0; }
+.lp-footer-bottom .muted { color: #9fb4c6; }
+
+/* --- Entrance motion ------------------------------------------------------ */
+.lp-hero-inner > * { animation: ds-fade-up var(--dur-slow) var(--ease) both; }
+.lp-hero-inner > *:nth-child(2) { animation-delay: 60ms; }
+.lp-hero-inner > *:nth-child(3) { animation-delay: 120ms; }
+.lp-hero-inner > *:nth-child(4) { animation-delay: 180ms; }
+.lp-hero-inner > *:nth-child(5) { animation-delay: 240ms; }
+.lp-hero-inner > *:nth-child(6) { animation-delay: 300ms; }
+
+/* --- Responsive ----------------------------------------------------------- */
+@media (min-width: 1000px) {
+  .lp-steps { grid-template-columns: repeat(4, 1fr); }
+}
+
+@media (max-width: 900px) {
+  .lp-cta-band { flex-direction: column; align-items: flex-start; text-align: left; }
+}
+
+@media (max-width: 640px) {
+  .lp-hero { padding-top: clamp(36px, 10vw, 56px); }
+  .lp-hero-actions .btn { width: 100%; }
+  .lp-hero-points { flex-direction: column; align-items: stretch; }
+  .lp-hero-points li { justify-content: center; }
+  .lp-nav-cta { margin-left: 0; }
+  .lp-section-head { text-align: left; }
+  .lp-footer-bottom { flex-direction: column; }
+  .lp-hours td { font-size: 14px; }
+}
+
+/* --- Reduced motion (bubbles are the only looping animation) ------------- */
+@media (prefers-reduced-motion: reduce) {
+  .bubbles span { display: none; }
+  .lp-ripple::after { display: none; }
+  .lp-step:hover, .lp-service:hover { transform: none; }
+}

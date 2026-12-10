@@ -1,5 +1,4 @@
 <?php
-session_start();
 
 require '../db_connect.php';
 require '../includes/constants.php';
@@ -16,6 +15,11 @@ $success = '';
 
 if (isset($_POST['ajax_send_email'])) {
     header('Content-Type: application/json');
+
+    if (!validateCsrfToken($_POST['csrf_token'] ?? '')) {
+        echo json_encode(['success' => false, 'message' => 'Security token invalid. Refresh the page and try again.']);
+        exit;
+    }
 
     $order_id = intval($_POST['order_id']);
 
@@ -90,6 +94,9 @@ if (isset($_POST['ajax_send_email'])) {
 }
 
 if (isset($_GET['delete'])) {
+    if (!validateCsrfToken($_GET['token'] ?? '')) {
+        $err = "Invalid security token. Please refresh and try again.";
+    } else {
     $id = intval($_GET['delete']);
 
     if ($id > 0) {
@@ -110,6 +117,7 @@ if (isset($_GET['delete'])) {
         }
     } else {
         $err = "Invalid order ID.";
+    }
     }
 }
 
@@ -132,7 +140,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['update_status'])) {
             $stmt->bind_param('si', $status, $id);
 
             if ($stmt->execute()) {
-                $success = "Order #{$id} status updated to {$status}.";
+                $justChangedId     = $id;
+                $justChangedStatus = $status;
+                $success = "Order #{$id} status updated to " . orderStatusLabel($status) . ".";
 
                 $orderStmt = $conn->prepare("SELECT user_id FROM orders WHERE id = ?");
                 $orderStmt->bind_param('i', $id);
@@ -220,6 +230,10 @@ $searchTerm    = $_GET['search'] ?? '';
 $statusFilter  = $_GET['status_filter'] ?? '';
 $paymentFilter = $_GET['payment_filter'] ?? '';
 
+// Order just updated on this request — drives the one-shot status animation
+$justChangedId     = 0;
+$justChangedStatus = '';
+
 $whereClause = "1=1";
 
 if (!empty($searchTerm)) {
@@ -261,3 +275,174 @@ if (!$orders) {
     $err = "Database error: " . $conn->error;
 }
 ?>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Orders - Laundry Management System</title>
+<link rel="stylesheet" href="../css/admin-theme.css">
+<style>
+  .filters{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;align-items:flex-end}
+  .filters > div{min-width:160px;flex:1 1 160px}
+  .filters label{font-size:12px;font-weight:700;color:var(--navy-900);display:block;margin-bottom:4px;letter-spacing:.04em;text-transform:uppercase}
+  .filters input,.filters select{padding:9px 12px;border:1.5px solid var(--line-strong);border-radius:var(--radius-sm);font-size:14px;background:#fff}
+  .filters input:focus,.filters select:focus{outline:none;border-color:var(--aqua-dark);box-shadow:var(--focus-ring)}
+  .filters .btn{padding:10px 16px}
+  .mini-form{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .mini-form select{padding:7px 30px 7px 10px;border:1px solid var(--line-strong);border-radius:6px;font-size:13px;background:#fff;min-width:132px}
+  .mini-form button{padding:7px 12px;font-size:13px;border-radius:6px;border:none;cursor:pointer;font-weight:700;background:var(--navy-700);color:#fff;min-height:34px}
+  .mini-form button:hover{background:var(--navy-900);transform:translateY(-1px)}
+  .row-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .row-actions a,.row-actions button{font-size:12px;padding:7px 11px;border-radius:6px;border:none;cursor:pointer;text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:5px;min-height:32px}
+  .btn-email{background:var(--aqua-soft);color:var(--aqua-dark);border:1px solid #bfeaf3}
+  .btn-email:hover{background:var(--aqua);color:var(--navy-900)}
+  .btn-delete{background:var(--danger-bg);color:var(--danger-fg);border:1px solid #f6c8c8}
+  .btn-delete:hover{background:var(--danger-fg);color:#fff}
+  .muted{color:var(--text-muted);font-size:12px}
+  .pay-cell{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  @media (max-width:900px){ .table th,.table td{padding:9px 8px;font-size:12.5px} }
+</style>
+</head>
+<body>
+<?php include '../includes/header.php'; ?>
+
+<div class="card">
+  <h2>📋 Manage Orders</h2>
+
+  <?php if ($err): ?><div class="error"><?= esc($err) ?></div><?php endif; ?>
+  <?php if ($success): ?><div class="success"><?= esc($success) ?></div><?php endif; ?>
+
+  <form method="get" class="filters" role="search">
+    <div>
+      <label for="search">Search</label>
+      <input type="search" id="search" name="search" value="<?= esc($searchTerm) ?>" placeholder="Customer name or order #">
+    </div>
+    <div>
+      <label for="status_filter">Status</label>
+      <select id="status_filter" name="status_filter">
+        <option value="">All statuses</option>
+        <?php foreach (VALID_ORDER_STATUSES as $s): ?>
+          <option value="<?= esc($s) ?>" <?= $statusFilter === $s ? 'selected' : '' ?>><?= esc(orderStatusLabel($s)) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <div>
+      <label for="payment_filter">Payment</label>
+      <select id="payment_filter" name="payment_filter">
+        <option value="">All payments</option>
+        <?php foreach (VALID_PAYMENT_STATUSES as $p): ?>
+          <option value="<?= esc($p) ?>" <?= $paymentFilter === $p ? 'selected' : '' ?>><?= esc($p) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </div>
+    <button type="submit" class="btn">🔍 Filter</button>
+    <a href="manage_orders.php" class="btn btn-neutral">Reset</a>
+  </form>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Order</th>
+          <th scope="col">Customer</th>
+          <th scope="col">Services</th>
+          <th scope="col">Total</th>
+          <th scope="col">Status</th>
+          <th scope="col">Payment</th>
+          <th scope="col">Placed</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php if ($orders && $orders->num_rows > 0): ?>
+          <?php while ($o = $orders->fetch_assoc()):
+              $isChanged = ($justChangedId > 0 && (int) $o['id'] === $justChangedId);
+              $animClass = '';
+              if ($isChanged) {
+                  if ($o['status'] === 'In Progress')      { $animClass = 'is-washing'; }
+                  elseif ($o['status'] === 'Ready')        { $animClass = 'is-ready'; }
+              }
+          ?>
+            <tr class="<?= $isChanged ? 'row-changed' : '' ?>">
+              <td>
+                <strong>#<?= (int) $o['id'] ?></strong>
+                <div class="muted"><?= esc($o['service_mode']) ?></div>
+              </td>
+              <td>
+                <?= esc($o['customer'] ?? 'Walk-in') ?>
+                <div class="muted"><?= esc($o['email'] ?? '') ?></div>
+                <div class="muted"><?= esc($o['customer_phone'] ?? '') ?></div>
+              </td>
+              <td style="max-width:260px">
+                <?= esc($o['options']) ?>
+                <?php if (!empty($o['notes'])): ?><div class="muted">📝 <?= esc($o['notes']) ?></div><?php endif; ?>
+              </td>
+              <td><strong>₱<?= number_format((float) $o['total_cost'], 2) ?></strong></td>
+              <td>
+                <?= orderStatusBadge($o['status'], $animClass) ?>
+                <form method="post" class="mini-form" style="margin-top:8px">
+                  <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
+                  <input type="hidden" name="order_id" value="<?= (int) $o['id'] ?>">
+                  <label class="sr-only" for="status_<?= (int) $o['id'] ?>">Status for order #<?= (int) $o['id'] ?></label>
+                  <select id="status_<?= (int) $o['id'] ?>" name="status">
+                    <?php foreach (VALID_ORDER_STATUSES as $s): ?>
+                      <option value="<?= esc($s) ?>" <?= $o['status'] === $s ? 'selected' : '' ?>><?= esc(orderStatusLabel($s)) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                  <button type="submit" name="update_status">Save</button>
+                </form>
+              </td>
+              <td>
+                <div class="pay-cell">
+                  <span class="badge <?= paymentStatusClass($o['payment_status']) ?>"><?= esc($o['payment_status']) ?></span>
+                  <form method="post" class="mini-form">
+                    <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
+                    <input type="hidden" name="order_id" value="<?= (int) $o['id'] ?>">
+                    <label class="sr-only" for="pay_<?= (int) $o['id'] ?>">Payment for order #<?= (int) $o['id'] ?></label>
+                    <select id="pay_<?= (int) $o['id'] ?>" name="payment_status">
+                      <?php foreach (VALID_PAYMENT_STATUSES as $p): ?>
+                        <option value="<?= esc($p) ?>" <?= $o['payment_status'] === $p ? 'selected' : '' ?>><?= esc($p) ?></option>
+                      <?php endforeach; ?>
+                    </select>
+                    <button type="submit" name="update_payment">Save</button>
+                  </form>
+                </div>
+              </td>
+              <td class="muted"><?= date('M d, Y', strtotime($o['created_at'])) ?></td>
+              <td>
+                <div class="row-actions">
+                  <button type="button" class="btn-email" onclick="sendReadyEmail(<?= (int) $o['id'] ?>)">✉️ Email</button>
+                  <a class="btn-delete" href="?delete=<?= (int) $o['id'] ?>&token=<?= urlencode(getCsrfToken()) ?>"
+                     onclick="return confirm('Delete order #<?= (int) $o['id'] ?>? This cannot be undone.')">🗑️ Delete</a>
+                </div>
+              </td>
+            </tr>
+          <?php endwhile; ?>
+        <?php else: ?>
+          <tr><td colspan="8">No orders match your filters.</td></tr>
+        <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function sendReadyEmail(orderId) {
+  if (!confirm('Send a "ready for pickup" email for order #' + orderId + '?')) return;
+
+  const data = new FormData();
+  data.append('ajax_send_email', '1');
+  data.append('order_id', orderId);
+  data.append('csrf_token', <?= json_encode(getCsrfToken()) ?>);
+
+  fetch('manage_orders.php', { method: 'POST', body: data })
+    .then(r => r.json())
+    .then(res => alert(res.message || 'Done'))
+    .catch(() => alert('Could not send email.'));
+}
+</script>
+
+</body>
+</html>
+

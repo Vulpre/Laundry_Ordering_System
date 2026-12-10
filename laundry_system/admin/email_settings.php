@@ -1,6 +1,6 @@
 <?php
-session_start();
 require '../db_connect.php';
+require '../includes/security.php'; // CSRF helpers + session hardening
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
   header('Location: ../index.php');
@@ -22,12 +22,23 @@ $conn->query("
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  verifyCsrfToken();
+
+  // Current stored values (so a blank password field keeps the saved one)
+  $stored = [];
+  $existingResult = $conn->query("SELECT setting_key, setting_value FROM email_settings");
+  while ($row = $existingResult->fetch_assoc()) {
+    $stored[$row['setting_key']] = $row['setting_value'];
+  }
+
+  $newPassword = $_POST['smtp_password'] ?? '';
+
   $settings = [
     'email_enabled' => $_POST['email_enabled'] ?? 'no',
     'smtp_host' => $_POST['smtp_host'] ?? '',
     'smtp_port' => $_POST['smtp_port'] ?? '',
     'smtp_username' => $_POST['smtp_username'] ?? '',
-    'smtp_password' => $_POST['smtp_password'] ?? '',
+    'smtp_password' => $newPassword !== '' ? $newPassword : ($stored['smtp_password'] ?? ''),
     'from_email' => $_POST['from_email'] ?? '',
     'from_name' => $_POST['from_name'] ?? '',
     'notify_new_order' => $_POST['notify_new_order'] ?? 'no',
@@ -57,28 +68,25 @@ while ($row = $result->fetch_assoc()) {
 }
 ?>
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08243c">
 <title>Email Settings</title>
 <link rel="stylesheet" href="../css/admin-theme.css">
 <style>
+/* Layout only — panels, inputs, alerts, info boxes and buttons all come from
+   the shared design system. */
 .settings-container { max-width: 800px; margin: 0 auto; }
-.settings-section { background: white; padding: 25px; border-radius: 12px; margin: 20px 0; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
-.settings-section h3 { color: #1f2937; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #e5e7eb; }
-.form-group { margin-bottom: 20px; }
-.form-group label { display: block; font-weight: 600; color: #374151; margin-bottom: 8px; }
-.form-group input[type="text"], .form-group input[type="email"], .form-group input[type="password"], .form-group input[type="number"] { width: 100%; padding: 12px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 14px; }
-.form-group input:focus { border-color: #2563eb; outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,0.1); }
-.checkbox-group { display: flex; align-items: center; gap: 10px; }
-.checkbox-group input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; }
+.form-group { margin-bottom: var(--sp-4); }
+.checkbox-group { display: flex; align-items: center; gap: var(--sp-3); }
 .checkbox-group label { margin: 0; font-weight: 500; cursor: pointer; }
-.btn-save { background: #10b981; color: white; padding: 14px 28px; border: none; border-radius: 8px; font-weight: 600; font-size: 16px; cursor: pointer; width: 100%; }
-.btn-save:hover { background: #059669; }
-.btn-test { background: #f59e0b; color: white; padding: 10px 20px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 10px; }
-.btn-test:hover { background: #d97706; }
-.info-box { background: #f0f9ff; border-left: 4px solid #2563eb; padding: 15px; border-radius: 8px; margin: 15px 0; }
-.info-box p { margin: 5px 0; color: #1e40af; font-size: 14px; }
+.panel h3 {
+  margin-bottom: var(--sp-4);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1.5px solid var(--line);
+}
 </style>
 </head>
 <body>
@@ -87,7 +95,7 @@ while ($row = $result->fetch_assoc()) {
 <div class="card">
   <div class="settings-container">
     <h2>⚙️ Email & Notification Settings</h2>
-    <p style="color: #6b7280; margin-bottom: 20px;">Configure email notifications and SMTP settings for automated communications.</p>
+    <p class="muted" style="margin-bottom: var(--sp-5);">Configure email notifications and SMTP settings for automated communications.</p>
 
     <?php if ($success): ?>
       <div class="success"><?= htmlspecialchars($success) ?></div>
@@ -97,8 +105,9 @@ while ($row = $result->fetch_assoc()) {
     <?php endif; ?>
 
     <form method="post">
+      <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
       <!-- Email Enable/Disable -->
-      <div class="settings-section">
+      <div class="panel">
         <h3>📧 Email Notifications</h3>
         <div class="checkbox-group">
           <input type="checkbox" id="email_enabled" name="email_enabled" value="yes" 
@@ -112,7 +121,7 @@ while ($row = $result->fetch_assoc()) {
       </div>
 
       <!-- SMTP Settings -->
-      <div class="settings-section">
+      <div class="panel">
         <h3>🔧 SMTP Configuration</h3>
         
         <div class="form-group">
@@ -132,7 +141,7 @@ while ($row = $result->fetch_assoc()) {
 
         <div class="form-group">
           <label>SMTP Password</label>
-          <input type="password" name="smtp_password" value="<?= htmlspecialchars($currentSettings['smtp_password'] ?? '') ?>" placeholder="Your SMTP password or app password">
+          <input type="password" name="smtp_password" value="" placeholder="<?= !empty($currentSettings['smtp_password']) ? '•••••• (saved — leave blank to keep)' : 'Your SMTP password or app password' ?>" autocomplete="new-password">
         </div>
 
         <div class="form-group">
@@ -145,11 +154,11 @@ while ($row = $result->fetch_assoc()) {
           <input type="text" name="from_name" value="<?= htmlspecialchars($currentSettings['from_name'] ?? 'Laundry Management System') ?>" placeholder="Laundry Management System">
         </div>
 
-        <button type="button" class="btn-test" onclick="testEmail()">📤 Send Test Email</button>
+        <button type="button" class="btn btn-warning" onclick="testEmail()">📤 Send Test Email</button>
       </div>
 
       <!-- Notification Preferences -->
-      <div class="settings-section">
+      <div class="panel">
         <h3>🔔 Notification Preferences</h3>
         
         <div class="checkbox-group" style="margin-bottom: 15px;">
@@ -177,7 +186,7 @@ while ($row = $result->fetch_assoc()) {
         </div>
       </div>
 
-      <button type="submit" class="btn-save">💾 Save Settings</button>
+      <button type="submit" class="btn btn-success btn-block">💾 Save Settings</button>
     </form>
   </div>
 </div>
@@ -185,7 +194,7 @@ while ($row = $result->fetch_assoc()) {
 <script>
 function testEmail() {
   if (confirm('Send a test email to your admin email address?')) {
-    fetch('test_email.php')
+    fetch('test_email.php?token=<?= urlencode(getCsrfToken()) ?>')
       .then(response => response.json())
       .then(data => {
         if (data.success) {

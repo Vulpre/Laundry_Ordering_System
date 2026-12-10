@@ -1,5 +1,4 @@
 <?php
-session_start();
 require '../db_connect.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -27,23 +26,37 @@ $lastMonthData = $conn->query("
   WHERE DATE_FORMAT(created_at, '%Y-%m') = '$lastMonth'
 ")->fetch_assoc();
 
-// Last 7 days data
+// Last 7 days data (single grouped query instead of one query per day)
+$startDate = date('Y-m-d', strtotime('-6 days'));
+$endDate   = date('Y-m-d');
+
+$weekStmt = $conn->prepare("
+    SELECT DATE(created_at) AS d,
+           COUNT(*) AS orders,
+           IFNULL(SUM(CASE WHEN payment_status = 'Paid' THEN total_cost ELSE 0 END), 0) AS revenue
+    FROM orders
+    WHERE DATE(created_at) BETWEEN ? AND ?
+    GROUP BY DATE(created_at)
+");
+$weekStmt->bind_param('ss', $startDate, $endDate);
+$weekStmt->execute();
+$byDay = [];
+$weekResult = $weekStmt->get_result();
+while ($row = $weekResult->fetch_assoc()) {
+    $byDay[$row['d']] = $row;
+}
+$weekStmt->close();
+
 $last7Days = [];
 for ($i = 6; $i >= 0; $i--) {
-  $date = date('Y-m-d', strtotime("-$i days"));
-  $dayData = $conn->query("
-    SELECT 
-      COUNT(*) as orders,
-      SUM(CASE WHEN payment_status = 'Paid' THEN total_cost ELSE 0 END) as revenue
-    FROM orders 
-    WHERE DATE(created_at) = '$date'
-  ")->fetch_assoc();
-  
-  $last7Days[] = [
-    'date' => date('D', strtotime($date)),
-    'orders' => $dayData['orders'],
-    'revenue' => $dayData['revenue']
-  ];
+    $date = date('Y-m-d', strtotime("-$i days"));
+    $dayData = $byDay[$date] ?? ['orders' => 0, 'revenue' => 0];
+
+    $last7Days[] = [
+        'date' => date('D', strtotime($date)),
+        'orders' => $dayData['orders'],
+        'revenue' => $dayData['revenue']
+    ];
 }
 
 // Peak hours analysis
@@ -78,33 +91,107 @@ $avgProcessingTime = $conn->query("
 ")->fetch_assoc()['avg_hours'] ?? 0;
 ?>
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08243c">
 <title>Business Analytics</title>
 <link rel="stylesheet" href="../css/admin-theme.css">
 <style>
-.analytics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin: 25px 0; }
-.analytics-card { background: white; padding: 25px; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
-.analytics-card h3 { color: #1f2937; margin-bottom: 20px; font-size: 18px; }
-.comparison-box { display: flex; justify-content: space-between; align-items: center; padding: 15px; background: #f9fafb; border-radius: 8px; margin: 10px 0; }
-.comparison-label { font-size: 13px; color: #6b7280; font-weight: 600; }
-.comparison-value { font-size: 24px; font-weight: 700; color: #1f2937; }
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--sp-4);
+  margin: var(--sp-5) 0;
+}
+.analytics-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: var(--sp-5);
+  box-shadow: var(--shadow-sm);
+}
+.analytics-card h3 { color: var(--navy-900); margin-bottom: var(--sp-4); font-size: 18px; }
+
+.comparison-box {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
+  background: var(--surface-tint);
+  border-radius: var(--radius-sm);
+  margin: 10px 0;
+}
+.comparison-label { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+.comparison-value { font-size: 24px; font-weight: 700; color: var(--navy-900); }
 .trend-indicator { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 5px; }
-.trend-up { color: #10b981; }
-.trend-down { color: #ef4444; }
-.chart-container { margin: 20px 0; }
-.bar-chart { display: flex; align-items: flex-end; gap: 10px; height: 200px; }
-.bar { flex: 1; background: linear-gradient(to top, #2563eb, #3b82f6); border-radius: 4px 4px 0 0; position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; transition: all 0.3s; }
-.bar:hover { background: linear-gradient(to top, #1e40af, #2563eb); transform: translateY(-5px); }
-.bar-label { font-size: 11px; color: #6b7280; margin-top: 8px; text-align: center; }
-.bar-value { font-size: 12px; color: white; font-weight: 600; padding: 5px; }
-.metric-box { background: #f9fafb; padding: 20px; border-radius: 8px; text-align: center; border-left: 4px solid #2563eb; }
-.metric-value { font-size: 36px; font-weight: 700; color: #1f2937; }
-.metric-label { font-size: 13px; color: #6b7280; margin-top: 8px; }
-.peak-hours-list { list-style: none; padding: 0; }
-.peak-hours-list li { padding: 12px; background: #f9fafb; border-radius: 8px; margin: 8px 0; display: flex; justify-content: space-between; align-items: center; }
-.hour-badge { background: #2563eb; color: white; padding: 5px 12px; border-radius: 20px; font-weight: 600; font-size: 12px; }
+.trend-up { color: var(--success-fg); }
+.trend-down { color: var(--danger-fg); }
+
+.chart-container { margin: var(--sp-5) 0; overflow-x: auto; }
+.bar-chart { display: flex; align-items: flex-end; gap: 10px; height: 200px; min-width: 320px; }
+.bar {
+  flex: 1;
+  min-width: 22px;
+  background: linear-gradient(to top, var(--aqua-dark), var(--aqua));
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  transition: transform var(--dur) var(--ease);
+}
+.bar:hover { background: linear-gradient(to top, var(--navy-700), var(--aqua-dark)); transform: translateY(-5px); }
+.bar-label { font-size: 11px; color: var(--text-muted); margin-top: 8px; text-align: center; }
+.bar-value { font-size: 12px; color: #fff; font-weight: 600; padding: 5px; }
+
+.metric-box {
+  background: var(--surface-tint);
+  padding: var(--sp-5);
+  border-radius: var(--radius);
+  text-align: center;
+  border-left: 4px solid var(--aqua);
+}
+.metric-value { font-size: clamp(1.7rem, 1.3rem + 1.4vw, 2.25rem); font-weight: 700; color: var(--navy-900); line-height: 1.2; }
+.metric-label { font-size: 13px; color: var(--text-muted); margin-top: 8px; }
+
+.peak-hours-list { list-style: none; padding: 0; margin: 0; }
+.peak-hours-list li {
+  padding: var(--sp-3);
+  background: var(--surface-tint);
+  border-radius: var(--radius-sm);
+  margin: 8px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.hour-badge {
+  background: var(--navy-700);
+  color: #fff;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.stat-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  margin: 5px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+.stat-row strong { color: var(--navy-900); }
+.stat-row strong.positive { color: var(--success-fg); }
+
+.info-panel { margin-top: var(--sp-4); padding: var(--sp-4); background: var(--aqua-soft); border-radius: var(--radius); }
+.note-panel { margin-top: var(--sp-4); padding: var(--sp-4); background: var(--warning-bg); border-radius: var(--radius); text-align: center; }
+.note-panel p { margin: 0; color: var(--warning-fg); font-size: 13px; }
 </style>
 </head>
 <body>
@@ -112,10 +199,10 @@ $avgProcessingTime = $conn->query("
 
 <div class="card">
   <h2>📊 Business Analytics</h2>
-  <p style="color: #6b7280; margin-bottom: 25px;">Deep insights into your laundry business performance and trends.</p>
+  <p class="muted">Deep insights into your laundry business performance and trends.</p>
 
   <!-- Monthly Comparison -->
-  <div class="analytics-grid">
+  <div class="analytics-grid stagger">
     <div class="analytics-card">
       <h3>📈 Monthly Performance</h3>
       

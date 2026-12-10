@@ -1,6 +1,6 @@
 <?php
-session_start();
 require '../db_connect.php';
+require '../includes/security.php'; // CSRF helpers + session hardening
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
   header('Location: ../index.php');
@@ -8,21 +8,27 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
 }
 
 if (isset($_GET['mark_read'])) {
-  $notif_id = intval($_GET['mark_read']);
-  $conn->query("UPDATE notifications SET is_read = 1 WHERE id = $notif_id");
+  if (validateCsrfToken($_GET['token'] ?? '')) {
+    $notif_id = intval($_GET['mark_read']);
+    $conn->query("UPDATE notifications SET is_read = 1 WHERE id = $notif_id");
+  }
   header('Location: notifications.php');
   exit;
 }
 
 if (isset($_GET['mark_all_read'])) {
-  $conn->query("UPDATE notifications SET is_read = 1 WHERE user_id = {$_SESSION['user_id']}");
+  if (validateCsrfToken($_GET['token'] ?? '')) {
+    $conn->query("UPDATE notifications SET is_read = 1 WHERE user_id = {$_SESSION['user_id']}");
+  }
   header('Location: notifications.php');
   exit;
 }
 
 if (isset($_GET['delete'])) {
-  $notif_id = intval($_GET['delete']);
-  $conn->query("DELETE FROM notifications WHERE id = $notif_id");
+  if (validateCsrfToken($_GET['token'] ?? '')) {
+    $notif_id = intval($_GET['delete']);
+    $conn->query("DELETE FROM notifications WHERE id = $notif_id");
+  }
   header('Location: notifications.php');
   exit;
 }
@@ -69,48 +75,62 @@ function getNotifIcon($type) {
 }
 ?>
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08243c">
 <title>Notifications</title>
 <link rel="stylesheet" href="../css/admin-theme.css">
 <style>
-.notif-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
-.notif-badge { background: #ef4444; color: white; border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 700; margin-left: 10px; }
-.notif-list { display: flex; flex-direction: column; gap: 12px; }
-.notif-item { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); display: flex; align-items: start; gap: 15px; transition: all 0.3s; border-left: 4px solid transparent; }
-.notif-item:hover { box-shadow: 0 4px 15px rgba(0,0,0,0.12); transform: translateX(5px); }
-.notif-item.unread { background: #f0f9ff; border-left-color: #2563eb; }
+/* Notification feed (layout only — colours, buttons, badges and the empty
+   state all come from the shared design system). */
+.notif-list { display: flex; flex-direction: column; gap: var(--sp-3); }
+.notif-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  background: var(--surface);
+  border-left: 4px solid transparent;
+  border-radius: var(--radius);
+  padding: var(--sp-5);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.notif-item:hover { box-shadow: var(--shadow); transform: translateY(-2px); }
+.notif-item.unread { background: var(--aqua-soft); border-left-color: var(--aqua); }
 .notif-icon { font-size: 32px; min-width: 40px; }
-.notif-content { flex: 1; }
-.notif-title { font-size: 16px; font-weight: 700; color: #1f2937; margin-bottom: 5px; }
-.notif-message { font-size: 14px; color: #6b7280; line-height: 1.5; }
-.notif-time { font-size: 12px; color: #9ca3af; margin-top: 8px; }
-.notif-actions-item { display: flex; gap: 8px; flex-direction: column; }
-.notif-actions-item a { padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 12px; font-weight: 600; text-align: center; transition: all 0.3s; }
-.btn-mark-read { background: #10b981; color: white; }
-.btn-mark-read:hover { background: #059669; }
-.btn-delete { background: #ef4444; color: white; }
-.btn-delete:hover { background: #dc2626; }
-.empty-state { text-align: center; padding: 60px 20px; color: #6b7280; }
-.empty-state-icon { font-size: 64px; margin-bottom: 20px; }
+.notif-content { flex: 1; min-width: 0; }
+.notif-title { font-size: 16px; font-weight: 700; color: var(--navy-900); margin-bottom: 5px; }
+.notif-message { font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+.notif-time { font-size: 12px; color: var(--text-faint); margin-top: 8px; }
+.notif-actions-item { display: flex; flex-direction: column; gap: var(--sp-2); align-items: stretch; }
+.notif-badge {
+  background: var(--danger-fg);
+  color: #fff;
+  border-radius: var(--radius-pill);
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  margin-left: 10px;
+}
 </style>
 </head>
 <body>
 <?php include '../includes/header.php'; ?>
 
 <div class="card">
-  <div class="notif-header">
+  <div class="section-title" style="margin-bottom: var(--sp-5);">
     <div>
       <h2 style="margin: 0;">🔔 Notifications
         <?php if ($unreadCount > 0): ?>
           <span class="notif-badge"><?= $unreadCount ?></span>
         <?php endif; ?>
       </h2>
-      <p style="color: #6b7280; margin: 5px 0 0 0;">Stay updated with your laundry business</p>
+      <p class="muted" style="margin: 5px 0 0 0;">Stay updated with your laundry business</p>
     </div>
-    <div style="display: flex; gap: 10px;">
-      <a href="?mark_all_read" style="background: #10b981; color: white; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600;">✓ Mark All Read</a>
+    <div>
+      <a href="?mark_all_read&token=<?= urlencode(getCsrfToken()) ?>" class="btn btn-success">✓ Mark All Read</a>
     </div>
   </div>
 
@@ -130,19 +150,19 @@ function getNotifIcon($type) {
         </div>
         <div class="notif-actions-item">
           <?php if ($isUnread): ?>
-            <a href="?mark_read=<?= $notif['id'] ?>" class="btn-mark-read">Mark Read</a>
+            <a href="?mark_read=<?= $notif['id'] ?>&token=<?= urlencode(getCsrfToken()) ?>" class="btn btn-success btn-sm">Mark Read</a>
           <?php endif; ?>
           <?php if ($notif['link']): ?>
-            <a href="<?= htmlspecialchars($notif['link']) ?>" style="background: #2563eb; color: white;">View</a>
+            <a href="<?= htmlspecialchars($notif['link']) ?>" class="btn btn-ghost btn-sm">View</a>
           <?php endif; ?>
-          <a href="?delete=<?= $notif['id'] ?>" class="btn-delete" onclick="return confirm('Delete?')">Delete</a>
+          <a href="?delete=<?= $notif['id'] ?>&token=<?= urlencode(getCsrfToken()) ?>" class="btn btn-danger btn-sm" onclick="return confirm('Delete?')">Delete</a>
         </div>
       </div>
       <?php endwhile; ?>
     <?php else: ?>
       <div class="empty-state">
-        <div class="empty-state-icon">📭</div>
-        <h3 style="color: #374151; margin-bottom: 10px;">No Notifications</h3>
+        <span class="empty-icon">📭</span>
+        <h3>No Notifications</h3>
         <p>You're all caught up! New notifications will appear here.</p>
       </div>
     <?php endif; ?>

@@ -11,7 +11,7 @@
  * @package LaundryManagementSystem
  */
 
-session_start();
+require 'includes/security.php'; // session hardening, security headers, CSRF + rate limiting
 require 'db_connect.php';
 
 // ============================================================================
@@ -55,12 +55,33 @@ if (isset($_GET['error']) && $_GET['error'] === 'security') {
   $err = '🔒 Security check failed. Please log in again.';
 }
 
+// Flash message left by another page (e.g. successful registration)
+if (!empty($_SESSION['success'])) {
+  $success = $_SESSION['success'];
+  unset($_SESSION['success']);
+}
+if (!empty($_SESSION['error'])) {
+  $err = $_SESSION['error'];
+  unset($_SESSION['error']);
+}
+
 // ============================================================================
 // HANDLE LOGIN FORM SUBMISSION
 // ============================================================================
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  // Rate limit login attempts (per session + IP)
+  if (!checkRateLimit('login', RATE_LIMIT_LOGIN, RATE_LIMIT_WINDOW)) {
+    $err = '❌ Too many login attempts. Please wait a minute and try again.';
+    error_log("Rate limit hit - login, IP: {$_SERVER['REMOTE_ADDR']}");
+  }
+  // CSRF protection
+  elseif (!validateCsrfToken()) {
+    $err = '❌ Your session expired. Please refresh the page and try again.';
+    error_log("CSRF validation failed - login, IP: {$_SERVER['REMOTE_ADDR']}");
+  }
   // Sanitize and validate inputs
+  else {
   $email = sanitizeText($_POST['email'] ?? '', 254);
   $password = $_POST['password'] ?? '';
   
@@ -110,12 +131,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $row = $result->fetch_assoc();
         
         // ================================================================
-        // VERIFY PASSWORD (TIMING-SAFE COMPARISON)
+        // VERIFY PASSWORD (timing-safe, supports legacy sha256 hashes)
         // ================================================================
         
-        $passwordHash = hash('sha256', $password);
-        
-        if (hash_equals($row['password'], $passwordHash)) {
+        if (verifyPassword($row['password'], $password)) {
+          // Upgrade legacy unsalted sha256 hashes to password_hash()
+          if (passwordNeedsRehash($row['password'])) {
+            $newHash = hashPassword($password);
+            $upgrade = $conn->prepare('UPDATE users SET password = ? WHERE id = ?');
+            if ($upgrade) {
+              $upgrade->bind_param('si', $newHash, $row['id']);
+              $upgrade->execute();
+              $upgrade->close();
+            }
+          }
+
           // ============================================================
           // LOGIN SUCCESSFUL - SET SESSION VARIABLES
           // ============================================================
@@ -125,6 +155,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           $_SESSION['role'] = $row['role'];
           $_SESSION['login_time'] = time();
           $_SESSION['login_ip'] = $_SERVER['REMOTE_ADDR'] ?? 'Unknown';
+          
+          // Successful login: reset brute-force counter and rotate the CSRF token
+          clearRateLimit('login');
+          regenerateCsrfToken();
           
           // Log successful login
           error_log("✅ User login successful - ID: {$row['id']}, Name: {$row['name']}, Role: {$row['role']}, IP: {$_SERVER['REMOTE_ADDR']}");
@@ -158,6 +192,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $err = '❌ An error occurred. Please try again later.';
     }
   }
+  }
 }
 
 ?>
@@ -167,12 +202,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Login to your laundry management system account">
-  <meta name="theme-color" content="#2563eb">
-  <title>Login - Laundry Management System</title>
+  <meta name="theme-color" content="#08243c">
+  <title>Login - FreshFold Laundry</title>
   <link rel="stylesheet" href="css/auth.css">
 </head>
-<body>
-  <div class="card">
+<body class="auth-page">
+  <main class="card auth-card">
+    <div class="auth-brand">
+      <span class="auth-logo" aria-hidden="true">🧺</span>
+      <span>FreshFold Laundry</span>
+    </div>
     <h2>Welcome Back 👋</h2>
     <p class="sub">Login to manage or track your laundry orders</p>
 
@@ -188,6 +227,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <!-- Login Form -->
     <form method="post" autocomplete="off">
+      <!-- CSRF Token -->
+      <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
+
       <!-- Email Input -->
       <label for="email">Email Address</label>
       <input 
@@ -219,7 +261,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <!-- Register Link -->
     <p>Don't have an account? <a href="register.php">Create one</a></p>
-  </div>
+
+    <nav class="auth-links" aria-label="Other links">
+      <a href="landing.php">🏠 Shop home</a>
+      <a href="landing.php#services">Services &amp; pricing</a>
+      <a href="landing.php#how-it-works">How it works</a>
+    </nav>
+  </main>
 
   <script>
     // Add basic client-side validation for UX

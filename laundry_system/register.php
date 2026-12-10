@@ -12,7 +12,7 @@
  * @package LaundryManagementSystem
  */
 
-session_start();
+require 'includes/security.php'; // session hardening, security headers, CSRF + rate limiting
 require 'db_connect.php';
 
 // ============================================================================
@@ -28,11 +28,20 @@ $email = '';
 // ============================================================================
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-  // Sanitize inputs
-  $name = sanitizeText($_POST['name'] ?? '', 100);
-  $email = sanitizeText($_POST['email'] ?? '', 254);
+  // Capture inputs (kept raw here so the form can redisplay them; escaped on output)
+  $name = trim($_POST['name'] ?? '');
+  $email = trim($_POST['email'] ?? '');
   $password = $_POST['password'] ?? '';
-  
+
+  // Rate limit + CSRF protection
+  if (!checkRateLimit('register', RATE_LIMIT_REGISTER, RATE_LIMIT_WINDOW)) {
+    $err = '❌ Too many registration attempts. Please wait a minute and try again.';
+    error_log("Rate limit hit - register, IP: {$_SERVER['REMOTE_ADDR']}");
+  } elseif (!validateCsrfToken()) {
+    $err = '❌ Your session expired. Please refresh the page and try again.';
+    error_log("CSRF validation failed - register, IP: {$_SERVER['REMOTE_ADDR']}");
+  } else {
+
   // ========================================================================
   // VALIDATE INPUTS
   // ========================================================================
@@ -74,10 +83,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   }
   else {
     // ====================================================================
-    // HASH PASSWORD
+    // HASH PASSWORD (bcrypt/argon2)
     // ====================================================================
     
-    $passwordHash = hash('sha256', $password);
+    $passwordHash = hashPassword($password);
     
     // ====================================================================
     // CHECK FOR DUPLICATE EMAIL
@@ -104,7 +113,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       
       if ($checkStmt->num_rows > 0) {
         // Email already registered
-        $err = '❌ This email is already registered. Please <a href="index.php" style="color: #ef4444; text-decoration: underline;">login</a> instead.';
+        $err = '❌ This email is already registered. Please <a href="index.php">login</a> instead.';
         error_log("⚠️  Registration attempt with existing email: {$email}, IP: {$_SERVER['REMOTE_ADDR']}");
       } else {
         // ================================================================
@@ -158,6 +167,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $err = '❌ An error occurred during registration. Please try again later.';
     }
   }
+  }
 }
 
 ?>
@@ -167,12 +177,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Create a new laundry management system account">
-  <meta name="theme-color" content="#2563eb">
-  <title>Register - Laundry Management System</title>
+  <meta name="theme-color" content="#08243c">
+  <title>Register - FreshFold Laundry</title>
   <link rel="stylesheet" href="css/auth.css">
 </head>
-<body>
-  <div class="card">
+<body class="auth-page">
+  <main class="card auth-card">
+    <div class="auth-brand">
+      <span class="auth-logo" aria-hidden="true">🧺</span>
+      <span>FreshFold Laundry</span>
+    </div>
     <h2>Create Account ✨</h2>
     <p class="sub">Join our laundry service to track your orders easily</p>
 
@@ -183,6 +197,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <!-- Registration Form -->
     <form method="post" autocomplete="off" id="registerForm">
+      <!-- CSRF Token -->
+      <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
+
       <!-- Name Input -->
       <label for="name">Full Name</label>
       <input 
@@ -224,15 +241,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       >
 
       <!-- Password Requirements -->
-      <small style="color: #666; display: block; margin-top: 8px;">
+      <small style="display: block; margin-top: 8px;">
         🔐 Requirements: At least 8 characters, with uppercase (A-Z), lowercase (a-z), and numbers (0-9)
       </small>
 
       <!-- Password Strength Indicator -->
-      <div id="passwordStrength" style="margin-top: 10px; display: none;">
-        <div style="font-size: 12px; font-weight: 600; margin-bottom: 5px;">Password Strength:</div>
-        <div style="background: #e5e7eb; height: 4px; border-radius: 2px; overflow: hidden;">
-          <div id="strengthBar" style="height: 100%; width: 0%; background: #ef4444; transition: width 0.3s, background 0.3s;"></div>
+      <div id="passwordStrength" style="margin-top: 12px; display: none;">
+        <div style="font-size: 12px; font-weight: 700; margin-bottom: 6px; color: var(--navy-900);">Password Strength:</div>
+        <div class="strength-track">
+          <div id="strengthBar" class="strength-bar"></div>
         </div>
       </div>
 
@@ -242,7 +259,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <!-- Login Link -->
     <p>Already have an account? <a href="index.php">Log In</a></p>
-  </div>
+
+    <nav class="auth-links" aria-label="Other links">
+      <a href="landing.php">🏠 Shop home</a>
+      <a href="landing.php#services">Services &amp; pricing</a>
+      <a href="landing.php#how-it-works">How it works</a>
+    </nav>
+  </main>
 
   <script>
     // Password strength indicator
@@ -274,11 +297,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         strengthBar.style.width = strength + '%';
 
         if (strength < 40) {
-          strengthBar.style.background = '#ef4444';
+          strengthBar.style.background = '#b91c1c';
         } else if (strength < 70) {
-          strengthBar.style.background = '#f59e0b';
+          strengthBar.style.background = '#92400e';
         } else {
-          strengthBar.style.background = '#10b981';
+          strengthBar.style.background = '#047857';
         }
       } else {
         passwordStrength.style.display = 'none';

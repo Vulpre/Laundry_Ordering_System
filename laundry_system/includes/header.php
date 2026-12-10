@@ -8,10 +8,8 @@
  * @package LaundryManagementSystem
  */
 
-// Start session if needed
-if (session_status() === PHP_SESSION_NONE) {
-  session_start();
-}
+// Start session if needed (shared bootstrap: cookie flags + session name)
+require_once __DIR__ . '/session.php';
 
 // Load constants
 if (!defined('ROLE_ADMIN')) {
@@ -26,20 +24,22 @@ $userName = isset($_SESSION['name']) ? htmlspecialchars($_SESSION['name'], ENT_Q
 $userRole = $_SESSION['role'] ?? null;
 $isLoggedIn = isset($_SESSION['user_id']);
 
-// ============================================================================
-// DEFINE BASE URL
-// ============================================================================
-
+// Define BASE_URL from the current script path (works at root or in a sub-directory)
 if (!defined('BASE_URL')) {
-  $protocol = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ? 'https://' : 'http://';
-  $host = $_SERVER['HTTP_HOST'] ?? 'localhost';
-  $basePath = '/laundry_system'; // Adjust this if installed in different path
-  define('BASE_URL', $protocol . $host . $basePath);
+  define('BASE_URL', appBaseUrl());
+}
+
+/**
+ * Path of the script currently being rendered (used for active-link state).
+ */
+function currentScriptPath() {
+  $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
+  return rtrim($script, '/');
 }
 
 /**
  * Generate navigation link safely
- * Checks permissions and properly escapes output
+ * Checks permissions, marks the active page and properly escapes output
  * 
  * @param string $url Relative URL
  * @param string $label Link label
@@ -56,170 +56,42 @@ function navLink($url, $label, $icon = null, $requiredRole = null) {
   
   // Build full URL
   $fullUrl = htmlspecialchars(BASE_URL . '/' . ltrim($url, '/'), ENT_QUOTES, 'UTF-8');
+
+  // Active state: does this link point at the page we are on?
+  $linkPath = parse_url($fullUrl, PHP_URL_PATH);
+  $isActive = is_string($linkPath) && rtrim($linkPath, '/') === currentScriptPath();
+  $class = 'nav-link' . ($isActive ? ' is-active' : '');
+  $aria = $isActive ? ' aria-current="page"' : '';
   
-  // Escape label
+  // Keep labels as text and render icons from the shared inline SVG set.
   $label = htmlspecialchars($label, ENT_QUOTES, 'UTF-8');
+  $iconMarkup = $icon ? uiIcon($icon) : '';
   
   // Output link
-  echo "<a href=\"{$fullUrl}\" class=\"nav-link\">{$label}</a>";
+  echo "<a href=\"{$fullUrl}\" class=\"{$class}\"{$aria}>{$iconMarkup}<span>{$label}</span></a>";
 }
 
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="X-UA-Compatible" content="ie=edge">
-  <style>
-    /**
-     * Navigation Styles
-     */
-
-    .nav {
-      background: linear-gradient(135deg, #2563eb, #1e40af);
-      padding: 14px 20px;
-      border-radius: 0 0 12px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
-      font-family: 'Segoe UI', Arial, sans-serif;
-      gap: 16px;
-    }
-
-    .nav-user {
-      color: #fff;
-      font-size: 14px;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      white-space: nowrap;
-    }
-
-    .nav-user::before {
-      content: '👤';
-      font-size: 16px;
-    }
-
-    .nav-links {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-left: auto;
-    }
-
-    .nav-link {
-      color: white;
-      text-decoration: none;
-      padding: 8px 12px;
-      font-weight: 500;
-      transition: all 0.3s ease;
-      border-radius: 6px;
-      font-size: 13px;
-      white-space: nowrap;
-    }
-
-    .nav-link:hover {
-      background: rgba(255, 255, 255, 0.2);
-      text-decoration: none;
-      transform: translateY(-1px);
-    }
-
-    .nav-link:focus {
-      outline: 2px solid rgba(255, 255, 255, 0.5);
-      outline-offset: 2px;
-    }
-
-    .nav-link-logout {
-      background: rgba(255, 255, 255, 0.2);
-      border: 1px solid rgba(255, 255, 255, 0.3);
-    }
-
-    .nav-link-logout:hover {
-      background: rgba(255, 255, 255, 0.3);
-    }
-
-    .nav-divider {
-      border: none;
-      height: 2px;
-      background: #2563eb;
-      margin: 0;
-    }
-
-    /* Responsive Design */
-    @media (max-width: 768px) {
-      .nav {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-      }
-
-      .nav-user {
-        width: 100%;
-        margin-bottom: 8px;
-      }
-
-      .nav-links {
-        margin-left: 0;
-        width: 100%;
-        flex-direction: column;
-      }
-
-      .nav-link {
-        width: 100%;
-        text-align: left;
-      }
-
-      .nav-link-logout {
-        margin-top: 8px;
-        border-top: 1px solid rgba(255, 255, 255, 0.2);
-        padding-top: 10px;
-      }
-    }
-
-    @media (max-width: 480px) {
-      .nav {
-        padding: 12px 16px;
-        gap: 8px;
-      }
-
-      .nav-link {
-        padding: 10px 12px;
-        font-size: 12px;
-      }
-
-      .nav-user {
-        font-size: 13px;
-      }
-    }
-
-    /* Dark mode support */
-    @media (prefers-color-scheme: dark) {
-      .nav {
-        background: linear-gradient(135deg, #1e3a8a, #1e1b4b);
-      }
-    }
-
-    /* Reduce motion */
-    @media (prefers-reduced-motion: reduce) {
-      .nav-link {
-        transition: none;
-      }
-    }
-  </style>
-</head>
-<body>
+<!--
+  Navigation fragment.
+  This file only emits the <nav> block and is meant to be included inside the
+  <body> of a page that already has its own doctype/head. Visual styling comes
+  from css/design-system.css (loaded by every theme stylesheet).
+-->
 
 <!-- ================================================================
      NAVIGATION HEADER
      ================================================================ -->
 
 <nav class="nav" role="navigation" aria-label="Main navigation">
-  
+
+  <!-- Brand / public home -->
+  <a class="nav-brand" href="<?php echo htmlspecialchars(BASE_URL . '/landing.php', ENT_QUOTES, 'UTF-8'); ?>"
+     title="Go to the laundry shop home page">
+    <span class="nav-brand-logo"><?php echo uiIcon('laundry'); ?></span>
+    <span>FreshFold <span class="nav-brand-sub">Laundry</span></span>
+  </a>
+
   <!-- User Display -->
   <div class="nav-user">
     <?php echo $userName; ?>
@@ -236,21 +108,21 @@ function navLink($url, $label, $icon = null, $requiredRole = null) {
       
       <!-- Admin Navigation -->
       <?php if ($userRole === ROLE_ADMIN): ?>
-        <?php navLink('admin/dashboard.php', '📊 Dashboard', null, ROLE_ADMIN); ?>
-        <?php navLink('admin/manage_orders.php', '📋 Orders', null, ROLE_ADMIN); ?>
-        <?php navLink('admin/create_order.php', '➕ Create Order', null, ROLE_ADMIN); ?>
-        <?php navLink('admin/reports.php', '📈 Reports', null, ROLE_ADMIN); ?>
-        <?php navLink('admin/price_list.php', '💰 Pricing', null, ROLE_ADMIN); ?>
-        <?php navLink('admin/notifications.php', '🔔 Notifications', null, ROLE_ADMIN); ?>
-        <?php navLink('admin/manage_users.php', '👥 Users', null, ROLE_ADMIN); ?>
-        <?php navLink('admin/manage_admins.php', '👨‍💼 Admins', null, ROLE_ADMIN); ?>
+        <?php navLink('admin/dashboard.php', 'Dashboard', 'dashboard', ROLE_ADMIN); ?>
+        <?php navLink('admin/manage_orders.php', 'Orders', 'orders', ROLE_ADMIN); ?>
+        <?php navLink('admin/create_order.php', 'Create Order', 'plus', ROLE_ADMIN); ?>
+        <?php navLink('admin/reports.php', 'Reports', 'chart', ROLE_ADMIN); ?>
+        <?php navLink('admin/price_list.php', 'Pricing', 'tag', ROLE_ADMIN); ?>
+        <?php navLink('admin/notifications.php', 'Notifications', 'bell', ROLE_ADMIN); ?>
+        <?php navLink('admin/manage_users.php', 'Users', 'users', ROLE_ADMIN); ?>
+        <?php navLink('admin/manage_admins.php', 'Admins', 'user', ROLE_ADMIN); ?>
       
       <!-- User Navigation -->
       <?php elseif ($userRole === ROLE_USER): ?>
-        <?php navLink('user/home.php', '🏠 Home', null, ROLE_USER); ?>
-        <?php navLink('user/create_order.php', '➕ New Order', null, ROLE_USER); ?>
-        <?php navLink('user/order_status.php', '📍 Track Order', null, ROLE_USER); ?>
-        <?php navLink('user/order_history.php', '📜 History', null, ROLE_USER); ?>
+        <?php navLink('user/home.php', 'Home', 'home', ROLE_USER); ?>
+        <?php navLink('user/create_order.php', 'New Order', 'plus', ROLE_USER); ?>
+        <?php navLink('user/order_status.php', 'Track Order', 'pin', ROLE_USER); ?>
+        <?php navLink('user/order_history.php', 'History', 'history', ROLE_USER); ?>
       
       <?php endif; ?>
 
@@ -258,22 +130,34 @@ function navLink($url, $label, $icon = null, $requiredRole = null) {
       <a href="<?php echo htmlspecialchars(BASE_URL . '/logout.php', ENT_QUOTES, 'UTF-8'); ?>" 
          class="nav-link nav-link-logout" 
          title="Logout from your account">
-        🚪 Logout
+        <?php echo uiIcon('logout'); ?><span>Logout</span>
       </a>
 
     <?php else: ?>
       
       <!-- Guest Navigation -->
+      <a href="<?php echo htmlspecialchars(BASE_URL . '/landing.php', ENT_QUOTES, 'UTF-8'); ?>" 
+         class="nav-link" 
+         title="View the shop home page">
+        <?php echo uiIcon('home'); ?><span>Home</span>
+      </a>
+
+      <a href="<?php echo htmlspecialchars(BASE_URL . '/landing.php', ENT_QUOTES, 'UTF-8'); ?>#how-it-works" 
+         class="nav-link" 
+         title="See how ordering works">
+        <?php echo uiIcon('info'); ?><span>How it works</span>
+      </a>
+
       <a href="<?php echo htmlspecialchars(BASE_URL . '/index.php', ENT_QUOTES, 'UTF-8'); ?>" 
          class="nav-link" 
          title="Login to your account">
-        🔐 Login
+        <?php echo uiIcon('login'); ?><span>Login</span>
       </a>
 
       <a href="<?php echo htmlspecialchars(BASE_URL . '/register.php', ENT_QUOTES, 'UTF-8'); ?>" 
-         class="nav-link" 
+         class="nav-link nav-link-logout" 
          title="Create a new account">
-        ✨ Register
+        <?php echo uiIcon('plus'); ?><span>Register</span>
       </a>
 
     <?php endif; ?>
@@ -283,6 +167,3 @@ function navLink($url, $label, $icon = null, $requiredRole = null) {
 
 <!-- Navigation Divider -->
 <hr class="nav-divider">
-
-</body>
-</html>

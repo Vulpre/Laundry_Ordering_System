@@ -1,5 +1,4 @@
 <?php
-session_start();
 require '../db_connect.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {

@@ -1,6 +1,6 @@
 <?php
-session_start();
 require '../db_connect.php';
+require '../includes/security.php'; // CSRF helpers + session hardening
 require '../includes/notification_helper.php';
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
@@ -11,6 +11,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
 $result = '';
 
 if (isset($_POST['test'])) {
+  verifyCsrfToken();
   try {
     if (sendNotification($conn, $_SESSION['user_id'], 'info', '🧪 Test Notification', 'This is a test notification. If you see this, notifications are working!', 'notifications.php')) {
       $result = "✅ Test notification sent successfully! Check your notifications page.";
@@ -23,6 +24,7 @@ if (isset($_POST['test'])) {
 }
 
 if (isset($_POST['test_order'])) {
+  verifyCsrfToken();
   try {
     notifyNewOrder($conn, 9999, "Test Customer", 500);
     $result = "✅ Test order notification sent! Check notifications and email.";
@@ -32,6 +34,7 @@ if (isset($_POST['test_order'])) {
 }
 
 if (isset($_POST['test_email'])) {
+  verifyCsrfToken();
   $test_email = $_POST['email'] ?? '';
   
   $stmt = $conn->prepare("SELECT name FROM users WHERE id = ?");
@@ -63,38 +66,20 @@ try {
 }
 ?>
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08243c">
 <title>Test Notifications & Email</title>
 <link rel="stylesheet" href="../css/admin-theme.css">
 <style>
-.test-section {
-  background: white;
-  padding: 25px;
-  border-radius: 12px;
-  margin: 20px 0;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-}
-.test-section h3 {
-  color: #1f2937;
-  margin-bottom: 15px;
-  padding-bottom: 10px;
-  border-bottom: 2px solid #e5e7eb;
-}
-.info-box {
-  background: #f9fafb;
-  padding: 15px;
-  border-radius: 8px;
-  margin: 15px 0;
-}
-.warning-box {
-  background: #fef3c7;
-  border-left: 4px solid #f59e0b;
-  padding: 15px;
-  border-radius: 8px;
-  margin: 15px 0;
-  color: #92400e;
+/* Panels, info/warning boxes, alerts and buttons all come from the shared
+   design system — only the section heading rule below is page-specific. */
+.panel h3 {
+  margin-bottom: var(--sp-4);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1.5px solid var(--line);
 }
 </style>
 </head>
@@ -129,12 +114,14 @@ try {
     <p style="color: #6b7280; margin-bottom: 15px;">These notifications appear in the notifications page</p>
     
     <form method="post" style="display: inline-block; margin: 10px;">
+      <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
       <button type="submit" name="test" style="background: #2563eb; color: white; padding: 15px 30px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
         🔔 Send Test Notification
       </button>
     </form>
 
     <form method="post" style="display: inline-block; margin: 10px;">
+      <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
       <button type="submit" name="test_order" style="background: #10b981; color: white; padding: 15px 30px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;">
         📦 Test Order Notification
       </button>
@@ -146,6 +133,7 @@ try {
     <p style="color: #6b7280; margin-bottom: 15px;">Send a test email to verify SMTP configuration</p>
     
     <form method="post" style="max-width: 500px;">
+      <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
       <div style="margin-bottom: 15px;">
         <label style="display: block; font-weight: 600; margin-bottom: 8px;">Email Address</label>
         <input type="email" name="email" placeholder="your-email@gmail.com" required
@@ -157,7 +145,7 @@ try {
     </form>
 
     <div class="warning-box">
-      <p style="margin: 0;"><strong>⚠️ Important:</strong> Make sure you've configured email settings in <code>notification_helper.php</code>!</p>
+      <p style="margin: 0;"><strong>⚠️ Important:</strong> Configure SMTP on the <a href="email_settings.php">Email Settings</a> page — emails are sent through PHPMailer when SMTP is configured, otherwise through PHP's mail().</p>
       <ul style="margin: 10px 0 0 20px;">
         <li>Update SMTP settings for Gmail</li>
         <li>Or use PHP's built-in mail() function</li>

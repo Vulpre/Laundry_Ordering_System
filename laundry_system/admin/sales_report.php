@@ -1,13 +1,18 @@
 <?php
-session_start();
+require '../includes/security.php'; // CSRF helpers + session hardening
 require '../db_connect.php';
-if (!isset($_SESSION['user_id']) || $_SESSION['role']!=='admin') header('Location: ../index.php');
+
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
+  header('Location: ../index.php');
+  exit;
+}
 
 $err = '';
 $success = '';
 
 // ✅ Clear sales report when button is clicked
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['clear_sales'])) {
+  verifyCsrfToken();
   $delete = $conn->query("DELETE FROM orders");
   if ($delete) {
     $success = "✅ All sales data has been cleared successfully!";
@@ -30,73 +35,17 @@ $stmt->bind_param('ss', $from, $to);
 $stmt->execute();
 $res = $stmt->get_result();
 $data = $res->fetch_all(MYSQLI_ASSOC);
-
-function esc($str) {
-  return htmlspecialchars($str ?? '', ENT_QUOTES, 'UTF-8');
-}
 ?>
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08243c">
 <title>Sales Report</title>
 <link rel="stylesheet" href="../css/admin-theme.css">
 <style>
-.card {
-  background: white;
-  border-radius: 12px;
-  padding: 25px 30px;
-  box-shadow: 0 5px 20px rgba(0,0,0,0.15);
-  max-width: 800px;
-  margin: 40px auto;
-}
-button {
-  background: #2563eb;
-  color: white;
-  border: none;
-  padding: 10px 18px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: 0.3s;
-}
-button:hover {
-  background: #1e40af;
-}
-.clear-btn {
-  background: #ef4444;
-  margin-top: 15px;
-}
-.clear-btn:hover {
-  background: #b91c1c;
-}
-.success, .error {
-  margin: 15px 0;
-  padding: 10px 15px;
-  border-radius: 6px;
-  font-weight: 600;
-}
-.success {
-  background: #d1fae5;
-  color: #065f46;
-}
-.error {
-  background: #fee2e2;
-  color: #991b1b;
-}
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 20px;
-}
-.table th, .table td {
-  border: 1px solid #ddd;
-  padding: 10px;
-  text-align: center;
-}
-.table th {
-  background: #2563eb;
-  color: white;
-}
+.card { max-width: 800px; }
 </style>
 </head>
 <body>
@@ -109,23 +58,32 @@ button:hover {
   <?php if($success): ?><div class="success"><?=esc($success)?></div><?php endif; ?>
 
   <form method="get">
-    <label>From</label>
-    <input type="date" name="from" value="<?=esc($from)?>" required>
-    <label>To</label>
-    <input type="date" name="to" value="<?=esc($to)?>" required>
-    <button type="submit">🔍 Filter</button>
+    <div>
+      <label for="from">From</label>
+      <input type="date" id="from" name="from" value="<?=esc($from)?>" required>
+    </div>
+    <div>
+      <label for="to">To</label>
+      <input type="date" id="to" name="to" value="<?=esc($to)?>" required>
+    </div>
+    <button type="submit" class="btn">🔍 Filter</button>
   </form>
 
   <form method="post" onsubmit="return confirm('⚠️ Are you sure you want to clear all sales data? This action cannot be undone.');">
-    <button type="submit" name="clear_sales" class="clear-btn">🗑️ Clear Sales Report</button>
+    <input type="hidden" name="csrf_token" value="<?= esc(getCsrfToken()) ?>">
+    <button type="submit" name="clear_sales" class="btn btn-danger" style="margin-top: 15px;">🗑️ Clear Sales Report</button>
   </form>
 
-  <table class="table">
-    <tr>
-      <th>Date</th>
-      <th>Orders</th>
-      <th>Revenue</th>
-    </tr>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Date</th>
+          <th scope="col">Orders</th>
+          <th scope="col">Revenue</th>
+        </tr>
+      </thead>
+      <tbody>
     <?php if (count($data) > 0): ?>
       <?php foreach($data as $r): ?>
         <tr>
@@ -137,7 +95,9 @@ button:hover {
     <?php else: ?>
       <tr><td colspan="3">No sales data for the selected period.</td></tr>
     <?php endif; ?>
-  </table>
+      </tbody>
+    </table>
+  </div>
 </div>
 
 </body>

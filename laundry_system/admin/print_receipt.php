@@ -1,6 +1,6 @@
 <?php
-session_start();
 require '../db_connect.php';
+require_once __DIR__ . '/../includes/constants.php'; // orderStatusBadge()/labels (idempotent)
 
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
   header('Location: ../index.php');
@@ -24,10 +24,13 @@ if (!$order) {
 }
 ?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#08243c">
 <title>Receipt #<?= $order_id ?></title>
+<link rel="stylesheet" href="../css/design-system.css">
 <style>
 @media print {
   .no-print { display: none; }
@@ -35,28 +38,29 @@ if (!$order) {
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
-body { font-family: 'Courier New', monospace; padding: 20px; background: #f5f5f5; }
-.receipt-container { max-width: 80mm; margin: 0 auto; background: white; padding: 20px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
-.receipt-header { text-align: center; border-bottom: 2px dashed #333; padding-bottom: 15px; margin-bottom: 15px; }
+body { font-family: 'Courier New', monospace; padding: 20px; background: var(--bg); }
+.receipt-container { max-width: 80mm; margin: 0 auto; background: var(--surface); padding: 20px; box-shadow: var(--shadow); }
+.receipt-header { text-align: center; border-bottom: 2px dashed var(--navy-800); padding-bottom: 15px; margin-bottom: 15px; }
 .receipt-header h1 { font-size: 24px; margin-bottom: 5px; }
-.receipt-header .subtitle { font-size: 12px; color: #666; }
+.receipt-header .subtitle { font-size: 12px; color: var(--text-muted); }
 .info-section { margin: 15px 0; font-size: 12px; }
 .info-row { display: flex; justify-content: space-between; margin: 5px 0; }
 .info-label { font-weight: bold; }
-.items-section { margin: 20px 0; border-top: 2px dashed #333; border-bottom: 2px dashed #333; padding: 15px 0; }
+.items-section { margin: 20px 0; border-top: 2px dashed var(--navy-800); border-bottom: 2px dashed var(--navy-800); padding: 15px 0; }
 .items-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 10px; font-size: 12px; }
 .item-row { display: flex; justify-content: space-between; margin: 8px 0; font-size: 12px; }
 .total-section { margin: 15px 0; font-size: 14px; }
 .total-row { display: flex; justify-content: space-between; margin: 8px 0; }
-.total-row.grand-total { font-size: 18px; font-weight: bold; border-top: 2px solid #333; padding-top: 10px; margin-top: 10px; }
-.footer { text-align: center; margin-top: 20px; padding-top: 15px; border-top: 2px dashed #333; font-size: 11px; }
+.total-row.grand-total { font-size: 18px; font-weight: bold; border-top: 2px solid var(--navy-800); padding-top: 10px; margin-top: 10px; }
+.footer { text-align: center; margin-top: 20px; padding-top: 15px; border-top: 2px dashed var(--navy-800); font-size: 11px; }
+.footer p { margin: 0; }
 .status-badge { display: inline-block; padding: 5px 10px; border-radius: 3px; font-size: 11px; font-weight: bold; margin-top: 5px; }
-.status-paid { background: #d1fae5; color: #065f46; }
-.status-unpaid { background: #fee2e2; color: #991b1b; }
-.status-partial { background: #fef3c7; color: #92400e; }
+.status-paid { background: var(--success-bg); color: var(--success-fg); }
+.status-unpaid { background: var(--danger-bg); color: var(--danger-fg); }
+.status-partial { background: var(--warning-bg); color: var(--warning-fg); }
 .barcode { text-align: center; margin: 15px 0; font-size: 24px; letter-spacing: 2px; font-family: 'Courier New', monospace; }
-.print-btn { background: #2563eb; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; margin: 20px auto; display: block; }
-.print-btn:hover { background: #1e40af; }
+.print-btn { background: var(--navy-700); color: white; border: none; padding: 12px 24px; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; font-size: 14px; margin: 20px auto; display: block; }
+.print-btn:hover { background: var(--navy-800); }
 </style>
 </head>
 <body>
@@ -91,7 +95,7 @@ body { font-family: 'Courier New', monospace; padding: 20px; background: #f5f5f5
     <?php endif; ?>
     <div class="info-row">
       <span class="info-label">Status:</span>
-      <span><?= htmlspecialchars($order['status']) ?></span>
+      <span><?= orderStatusBadge($order['status']) ?></span>
     </div>
   </div>
 
@@ -109,7 +113,7 @@ body { font-family: 'Courier New', monospace; padding: 20px; background: #f5f5f5
     </div>
     
     <?php if ($order['service_mode']): ?>
-    <div class="item-row" style="font-size: 10px; color: #666;">
+    <div class="item-row" style="font-size: 10px; color: var(--text-muted);">
       <span>Service Mode: <?= htmlspecialchars($order['service_mode']) ?></span>
       <span></span>
     </div>
@@ -156,7 +160,7 @@ body { font-family: 'Courier New', monospace; padding: 20px; background: #f5f5f5
 </div>
 
 <button class="print-btn no-print" onclick="window.print()">🖨️ Print Receipt</button>
-<button class="print-btn no-print" onclick="window.close()" style="background: #6b7280;">Close</button>
+<button class="print-btn no-print" onclick="window.close()" style="background: var(--text-muted);">Close</button>
 
 <script>
 window.onload = function() {
